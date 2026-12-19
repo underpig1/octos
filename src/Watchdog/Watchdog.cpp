@@ -1,4 +1,5 @@
-#include <thread>
+#include <chrono>
+#include <map>
 #include <dwmapi.h>
 #pragma comment(lib, "dwmapi.lib")
 
@@ -157,23 +158,28 @@ void WatchdogProc()
         }
     }
 
+    static std::map<HMONITOR, std::chrono::steady_clock::time_point> recreateAt;
+    auto now = std::chrono::steady_clock::now();
     for (size_t i = 0; i < ms.size(); ++i)
     {
         MonitorWindow &mw = ms[i];
         // check if quietly destroyed
         if (mw.fixing)
+        {
+            auto it = recreateAt.find(mw.monitor);
+            if (it != recreateAt.end() && now >= it->second)
+            {
+                recreateAt.erase(it);
+                wprintf(L"[Watchdog] Recreating window... %p \n", mw.hwnd);
+                PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(&mw));
+            }
             continue;
+        }
         if (!IsWindow(mw.hwnd))
         {
             mw.fixing = true;
+            recreateAt[mw.monitor] = now + std::chrono::milliseconds(1000);
             wprintf(L"[Watchdog] Window %p no longer exists!\n", mw.hwnd);
-            MonitorWindow *pmw = &mw;
-            std::thread([pmw]()
-                        {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-                    wprintf(L"[Watchdog] Recreating window... %p \n", pmw->hwnd);
-                    PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(pmw)); })
-                .detach();
             continue;
         }
         if (mw.htmlPath.empty())

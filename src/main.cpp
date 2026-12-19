@@ -28,7 +28,7 @@ std::bitset<static_cast<size_t>(Pref::Count)> g_prefs = []
     defaults.set(static_cast<size_t>(Pref::DisableMouseInput), false);
     defaults.set(static_cast<size_t>(Pref::RunOnStartup), true);
     defaults.set(static_cast<size_t>(Pref::EnableGPU), true);
-    defaults.set(static_cast<size_t>(Pref::EnableSandboxing), false);
+    defaults.set(static_cast<size_t>(Pref::EnableSandboxing), true);
     defaults.set(static_cast<size_t>(Pref::AllowNotifs), true);
     return defaults;
 }();
@@ -310,13 +310,32 @@ bool HandleInstances(LPWSTR lpCmdLine)
 
 const wchar_t *runKeyPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
+bool HasStartupArg()
+{
+    int argc = 0;
+    LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv)
+        return false;
+    bool found = false;
+    for (int i = 1; i < argc; ++i)
+    {
+        if (wcscmp(argv[i], L"--startup") == 0)
+        {
+            found = true;
+            break;
+        }
+    }
+    LocalFree(argv);
+    return found;
+}
+
 bool AddToStartup()
 {
     wchar_t path[MAX_PATH] = {0};
     DWORD length = GetModuleFileNameW(NULL, path, MAX_PATH);
     if (length == 0) return false;
     std::wstring startupPath(path, length);
-    startupPath = L"\"" + startupPath + L"\"";
+    startupPath = L"\"" + startupPath + L"\" --startup";
 
     if (startupPath.empty()) return false;
     HKEY hKey;
@@ -344,6 +363,7 @@ bool RemoveFromStartup()
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR lpCmdLine, int nCmdShow)
 {
+    bool startHidden = HasStartupArg();
     if (HandleInstances(lpCmdLine))
         return 0;
 
@@ -367,7 +387,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR lpCmdLine, int nCmdSh
             LoadAndHandleAppPrefs();
             InitializeWebViewEnvironment();
             InitializeTrayIcon();
-            CreateMainWindow();
+            CreateMainWindow(!startHidden);
             InitializeWallpaperWindows();
             InstallEventHooks();
             wprintf(L"[WinMain] Initialized\n");

@@ -21,7 +21,7 @@ RECT GetMonitorRect(HMONITOR hMon);
 void AttachWindow(HWND hwnd);
 HWND CreateWallpaperWindow(const std::wstring &htmlRelativePath);
 void InitializeWallpaperWindows();
-HWND CreateMainWindow();
+HWND CreateMainWindow(bool show = true);
 void RecreateWindow(LPARAM lParam);
 void RecreateWallpapers();
 void CreateMonitorWindow(HMONITOR hMon);

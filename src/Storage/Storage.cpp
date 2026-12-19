@@ -5,6 +5,7 @@
 #include <comdef.h>
 #include <iostream>
 #include <fstream>
+#include <cwctype>
 #include <codecvt>
 #include <urlmon.h>
 #include <winrt/Windows.Storage.h>
@@ -85,16 +86,15 @@ fs::path GetAppLocalDir()
     }
     else
     {
-        wchar_t *buffer = new wchar_t[length];
-        if (GetCurrentPackageFullName(&length, buffer) == ERROR_SUCCESS)
+        std::vector<wchar_t> buffer(length);
+        if (GetCurrentPackageFullName(&length, buffer.data()) == ERROR_SUCCESS)
         {
             wchar_t path[MAX_PATH];
             if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, path)))
             {
-                return fs::path(path) / L"Packages" / buffer / L"LocalState";
+                return fs::path(path) / L"Packages" / buffer.data() / L"LocalState";
             }
         }
-        delete[] buffer;
     }
     return L"";
 }
@@ -177,6 +177,7 @@ std::wstring GetPrefsPath()
 
 #include <miniz/miniz.h>
 #include <fstream>
+#include <cwctype>
 
 bool ExtractZip(const std::wstring &zipPath, const std::wstring &destFolder)
 {
@@ -196,13 +197,19 @@ bool ExtractZip(const std::wstring &zipPath, const std::wstring &destFolder)
         if (!mz_zip_reader_file_stat(&zipArchive, i, &fileStat))
             continue;
         std::string filename(fileStat.m_filename);
-        fs::path outPath = fs::path(destFolder) / filename;
-        std::string normalizedPath = outPath.lexically_normal().string();
-        std::string destStr = fs::path(destFolder).lexically_normal().string();
-        if (normalizedPath.size() < destStr.size() || normalizedPath.compare(0, destStr.size(), destStr) != 0)
+        fs::path outPath = (fs::path(destFolder) / filename).lexically_normal();
+        fs::path destNorm = fs::path(destFolder).lexically_normal();
+        std::wstring normStr = outPath.wstring();
+        std::wstring destStr = destNorm.wstring();
+        if (!destStr.empty() && destStr.back() != L'\\' && destStr.back() != L'/')
+            destStr += L'\\';
+        if (normStr.size() < destStr.size() || normStr.compare(0, destStr.size(), destStr) != 0)
             continue;
         fs::create_directories(outPath.parent_path());
-        size_t uncompressedSize = (size_t)fileStat.m_uncomp_size;
+        constexpr mz_uint64 kMaxEntryBytes = 256ULL * 1024ULL * 1024ULL;
+        if (fileStat.m_uncomp_size > kMaxEntryBytes)
+            continue;
+        size_t uncompressedSize = static_cast<size_t>(fileStat.m_uncomp_size);
         if (uncompressedSize == 0)
         {
             std::ofstream ofs(outPath, std::ios::binary);
@@ -268,10 +275,18 @@ bool InstallWallpaper(const std::wstring &zipPath)
 
 bool DownloadWallpaper(const std::wstring url)
 {
+    if (url.rfind(L"http://", 0) != 0 && url.rfind(L"https://", 0) != 0)
+        return false;
     bool result = false;
     wchar_t tempPath[MAX_PATH];
     DWORD pathLen = GetTempPathW(MAX_PATH, tempPath);
-    fs::path zipPath = fs::path(tempPath) / fs::path(url).filename();
+    if (pathLen == 0 || pathLen >= MAX_PATH)
+        return false;
+    std::wstring cleanUrl = url.substr(0, url.find_first_of(L"?#"));
+    fs::path filename = fs::path(cleanUrl).filename();
+    if (filename.empty() || filename.extension() != L".zip")
+        return false;
+    fs::path zipPath = fs::path(tempPath) / filename;
     wprintf(L"DOWNLOADING WALLPAPER %ws %ws\n", zipPath.c_str(), url.c_str());
     HRESULT hr = URLDownloadToFileW(nullptr, url.c_str(), zipPath.c_str(), 0, nullptr);
     if (SUCCEEDED(hr))
@@ -410,7 +425,11 @@ void DumpJson(const fs::path path, const json j)
 
 void DumpConfig(std::wstring path, json data)
 {
-    DumpJson(path, data);
+    fs::path p = fs::path(path).lexically_normal();
+    std::wstring name = p.filename().wstring();
+    if (name != L"octos.json" && name != L"mod.json")
+        return;
+    DumpJson(p, data);
 }
 
 ConfigParams GetFolderConfigParams(fs::directory_entry path, bool toVirtual)
@@ -507,15 +526,16 @@ std::wstring ParamsAsJsonString(ConfigParams p)
 
 std::wstring IterateWallpapersAsJsonString()
 {
-    std::wstring jsonString = L"{\"type\":\"wallpaper-data\",\"data\":[ ";
+    json arr = json::array();
     std::vector<ConfigParams> allParams = IterateWallpapersDir();
     for (auto &p : allParams)
     {
-        std::wstring pString = ParamsAsJsonString(p) + L",";
-        jsonString.append(pString);
+        arr.push_back(json::parse(to_string(ParamsAsJsonString(p))));
     }
-    jsonString.pop_back();
-    jsonString.append(L"]}");
+    json payload = {
+        {"type", "wallpaper-data"},
+        {"data", arr}};
+    std::wstring jsonString = to_wstring(payload.dump());
     wprintf(L"%s", jsonString.c_str());
     return jsonString;
 }
@@ -608,8 +628,7 @@ std::wstring SelectFolderToCreateWallpaper()
         fs::path dirPath = result;
         if (fs::exists(dirPath) && fs::is_directory(dirPath))
         {
-            if (CreateNewWallpaper(dirPath))
-                ;
+            CreateNewWallpaper(dirPath);
             return GetConfigFromFolderAsJsonString(dirPath);
         }
     }
@@ -661,7 +680,10 @@ bool SelectAndInstallWallpaper()
             }
         }
         else if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED))
-            return NULL;
+        {
+            pFileOpen->Release();
+            return false;
+        }
         pFileOpen->Release();
     }
     bool succeeded = false;
@@ -677,7 +699,28 @@ bool SelectAndInstallWallpaper()
 void RemoveWallpaper(std::wstring folderPath)
 {
     std::error_code ec;
-    fs::remove_all(folderPath, ec);
+    fs::path base = fs::weakly_canonical(GetWallpapersDir(), ec);
+    if (ec || base.empty())
+    {
+        RaiseErrorBox(L"Failed to uninstall", L"Please try again.");
+        return;
+    }
+    fs::path target = fs::weakly_canonical(folderPath, ec);
+    if (ec)
+    {
+        RaiseErrorBox(L"Failed to uninstall", L"Please try again.");
+        return;
+    }
+    std::wstring baseStr = base.wstring();
+    if (!baseStr.empty() && baseStr.back() != L'\\' && baseStr.back() != L'/')
+        baseStr += L'\\';
+    std::wstring targetStr = target.wstring();
+    if (targetStr.size() <= baseStr.size() || targetStr.compare(0, baseStr.size(), baseStr) != 0)
+    {
+        RaiseErrorBox(L"Failed to uninstall", L"Invalid wallpaper path.");
+        return;
+    }
+    fs::remove_all(target, ec);
     if (ec)
         RaiseErrorBox(L"Failed to uninstall", L"Please try again.");
 }
@@ -755,10 +798,21 @@ void LoadAndHandleAppPrefs()
     wprintf(L"prefs %hs", prefs.dump().c_str());
     if (!prefs.empty())
         HandlePrefsChange(prefs);
+    if (GetPref(Pref::RunOnStartup))
+        AddToStartup();
 }
 
 void OpenFile(std::string path)
 {
-    if (fs::exists(path))
-        ShellExecuteA(NULL, "open", path.c_str(), NULL, NULL, SW_SHOWDEFAULT);
+    std::error_code ec;
+    fs::path p(path);
+    if (!fs::is_regular_file(p, ec))
+        return;
+    std::wstring ext = p.extension().wstring();
+    for (auto &ch : ext)
+        ch = towlower(ch);
+    if (ext == L".exe" || ext == L".bat" || ext == L".cmd" || ext == L".ps1" ||
+        ext == L".vbs" || ext == L".msi" || ext == L".scr" || ext == L".com")
+        return;
+    ShellExecuteA(NULL, "open", path.c_str(), NULL, NULL, SW_SHOWDEFAULT);
 }

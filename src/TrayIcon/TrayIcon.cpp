@@ -42,7 +42,7 @@ void ShowTrayMenu()
         AppendMenu(hMenu, MF_STRING, 2, L"Minimize to tray");
 
     AppendMenu(hMenu, MF_SEPARATOR, 0, nullptr);
-    bool visible = IsWindowVisible(ms[0].hwnd);
+    bool visible = !ms.empty() && IsWindowVisible(ms[0].hwnd);
     AppendMenu(hMenu, MF_STRING, 3, visible ? L"Pause wallpaper" : L"Resume wallpaper");
 
     // if (!g_allParams.empty())

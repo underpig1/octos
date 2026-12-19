@@ -190,7 +190,7 @@ void WaitForWallpaperWindowsAndCallback(std::function<void()> callback)
         callback();
 }
 
-HWND CreateMainWindow()
+HWND CreateMainWindow(bool show)
 {
     WebViewData *data = new WebViewData();
     const int clientWidth = 850;
@@ -209,9 +209,12 @@ HWND CreateMainWindow()
     SetTimer(hwnd, 1, 100, NULL);
     std::lock_guard<std::mutex> lock(app_hwnd_mutex);
     app_hwnd = hwnd;
-    ShowWindow(hwnd, SW_SHOW);
-    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-                 SWP_NOZORDER | SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+    if (show)
+    {
+        ShowWindow(hwnd, SW_SHOW);
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                     SWP_NOZORDER | SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+    }
     app_hwnd_cv.notify_all();
     return hwnd;
 }
@@ -361,8 +364,11 @@ void ReattachMainWindow()
     WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
     if (!data || !data->controller)
     {
-        data = new WebViewData();
-        SetWindowLongPtr(app_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(data));
+        if (!data)
+        {
+            data = new WebViewData();
+            SetWindowLongPtr(app_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(data));
+        }
         ShowWindow(app_hwnd, SW_SHOW);
     }
 }

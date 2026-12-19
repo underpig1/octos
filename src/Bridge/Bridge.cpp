@@ -1,5 +1,6 @@
 #include <nlohmann/json.hpp>
 #include <thread>
+#include <mutex>
 #include <chrono>
 
 #include "Bridge.h"
@@ -13,6 +14,12 @@
 using json = nlohmann::json;
 
 auto lastNotif = std::chrono::steady_clock::now() - std::chrono::seconds(10);
+std::mutex lastNotifMutex;
+
+static bool IsHttpUrl(const std::string &url)
+{
+    return url.rfind("http://", 0) == 0 || url.rfind("https://", 0) == 0;
+}
 
 void DispatchToHwnd(HWND hwnd, std::wstring message)
 {
@@ -43,11 +50,11 @@ void DispatchByMonitorId(std::wstring message, std::wstring monitorId)
 
 void RaiseErrorBox(std::wstring title, std::wstring caption)
 {
-    std::wstring message =
-        L"{\"type\":\"error-box\",\"title\":\"" + title +
-        L"\",\"caption\":\"" + caption +
-        L"\"}";
-    DispatchJson(message);
+    json message = {
+        {"type", "error-box"},
+        {"title", to_string(title)},
+        {"caption", to_string(caption)}};
+    DispatchJson(to_wstring(message.dump()));
 }
 
 void DispatchNavigateAllWallpapers(std::wstring id)
@@ -73,7 +80,8 @@ void DispatchMonitorData()
 
 void DispatchVisibility()
 {
-    std::wstring visibility = IsWindowVisible(ms[0].hwnd) ? L"true" : L"false";
+    bool isVis = !ms.empty() && IsWindowVisible(ms[0].hwnd);
+    std::wstring visibility = isVis ? L"true" : L"false";
     std::wstring message = L"{\"type\":\"visibility\",\"value\":" + visibility + L"}";
     DispatchJson(message);
 }
@@ -116,8 +124,8 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
             else if (type == "open-external-link")
             {
                 std::string url = j.value("url", "");
-                if (!url.empty())
-                    ShellExecute(NULL, L"open", to_wstring(url).c_str(), NULL, NULL, SW_SHOWNORMAL);
+                if (IsHttpUrl(url))
+                    ShellExecuteW(NULL, L"open", to_wstring(url).c_str(), NULL, NULL, SW_SHOWNORMAL);
             }
             else if (type == "refresh")
             {
@@ -154,7 +162,7 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                                     // message = L"{\"type\":\"error-box\",\"title\":\"Successfully installed\",\"caption\":\"Your new wallpaper is ready.\"}";
                                     // PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(message));
                                 }
-                                else if (result != NULL)
+                                else
                 {
                     std::wstring message = L"{\"type\":\"error-box\",\"title\":\"Installation failed\",\"caption\":\"Please try again.\"}";
                     PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(message));
@@ -183,7 +191,9 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                         p = ResolvePath(to_wstring(path));
                     else
                         p = to_wstring(path);
-                    ShellExecuteW(NULL, L"open", p.c_str(), NULL, NULL, SW_SHOWDEFAULT);
+                    std::error_code ec;
+                    if (fs::is_directory(p, ec))
+                        ShellExecuteW(NULL, L"open", p.c_str(), NULL, NULL, SW_SHOWDEFAULT);
                 }
             }
             else if (type == "open-wallpaper-folder")
@@ -241,10 +251,15 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                                 {"url", url},
                                 {"id", id}};
                             
-                            auto now = std::chrono::steady_clock::now();
-                            if (now - lastNotif >= std::chrono::seconds(5))
-                                ShowTrayNotification(L"Mod successfully installed!", L"Go to your library tab to view it and set it as your wallpaper.");
-                            lastNotif = now;
+                            {
+                                std::lock_guard<std::mutex> lock(lastNotifMutex);
+                                auto now = std::chrono::steady_clock::now();
+                                if (now - lastNotif >= std::chrono::seconds(5))
+                                {
+                                    ShowTrayNotification(L"Mod successfully installed!", L"Go to your library tab to view it and set it as your wallpaper.");
+                                    lastNotif = now;
+                                }
+                            }
 
                             std::wstring message = to_wstring(sendJson.dump());
                             PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(message));
@@ -314,7 +329,7 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                 {
                     std::string monitorId = j["monitor-id"];
                     MonitorWindow *mw = FindMonitorWindowById(to_wstring(monitorId));
-                    if (IsWindow(mw->hwnd))
+                    if (mw && IsWindow(mw->hwnd))
                         OpenDevTools(mw->hwnd);
                 }
             }
@@ -324,7 +339,7 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                 {
                     std::string monitorId = j["monitor-id"];
                     MonitorWindow *mw = FindMonitorWindowById(to_wstring(monitorId));
-                    if (IsWindow(mw->hwnd))
+                    if (mw && IsWindow(mw->hwnd))
                         HandleJsExec(j, mw->hwnd);
                 }
             }

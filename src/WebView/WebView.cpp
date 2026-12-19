@@ -79,7 +79,7 @@ void InitializeWebViewEnvironment()
                                L"--disable-breakpad "
                                //    L"--disable-web-security " // remove cross-origin restrictions, in future deployments i'll switch to SetVirtualHostNameToFolderMapping (did)
                                L"--disable-component-update ";
-    if (enableSandox)
+    if (!enableSandox)
         browserArgs += L"--no-sandbox ";
     if (!enableGPU)
         browserArgs += L"--disable-gpu";
@@ -201,7 +201,8 @@ void OnWebViewControllerCreated(
                     // else
                     //     webview->OpenDevToolsWindow();
                     WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
-                    data->loaded = true;
+                    if (data)
+                        data->loaded = true;
                     return S_OK;
                 })
                 .Get(),
@@ -278,10 +279,13 @@ void AttachWebViewCompositionController(HWND hwnd, const std::wstring &htmlPath)
                                                                                        //    (*controller)->put_IsVisible(TRUE);
 
                                                                                        // attach DC pipeline
-                                                                                       Microsoft::WRL::ComPtr<IDCompositionTarget> dcompTarget;
-                                                                                       Microsoft::WRL::ComPtr<IDCompositionVisual> dcompVisual;
-                                                                                       g_dcompDevice->CreateTargetForHwnd(hwnd, FALSE, &dcompTarget);
-                                                                                       g_dcompDevice->CreateVisual(&dcompVisual);
+                                                                                       if (!g_dcompDevice)
+    return E_FAIL;
+Microsoft::WRL::ComPtr<IDCompositionTarget> dcompTarget;
+Microsoft::WRL::ComPtr<IDCompositionVisual> dcompVisual;
+if (FAILED(g_dcompDevice->CreateTargetForHwnd(hwnd, FALSE, &dcompTarget)) ||
+    FAILED(g_dcompDevice->CreateVisual(&dcompVisual)))
+    return E_FAIL;
                                                                                        dcompTarget->SetRoot(dcompVisual.Get());
                                                                                        ctrl->put_RootVisualTarget(dcompVisual.Get());
 
@@ -321,7 +325,7 @@ void HandleResize(HWND hwnd, LPARAM lParam)
         int height = HIWORD(lParam);
         RECT bounds = {0, 0, width, height};
         data->controller->put_Bounds(bounds);
-        if (hwnd != app_hwnd)
+        if (hwnd != app_hwnd && g_dcompDevice)
             g_dcompDevice->Commit();
     }
 }
@@ -338,7 +342,8 @@ void NavigateWindow(HWND hwnd, std::wstring url)
         // data->controller->put_IsVisible(TRUE);
         // data->controller->put_Bounds(bounds);
         data->webview->Navigate(url.c_str());
-        g_dcompDevice->Commit();
+        if (g_dcompDevice)
+            g_dcompDevice->Commit();
     }
 }
 
@@ -376,7 +381,7 @@ void HandleDPIChange(HWND hwnd, LPARAM lParam)
         int height = prcNewWindow->bottom - prcNewWindow->top;
         RECT bounds = {0, 0, width, height};
         data->controller->put_Bounds(bounds);
-        if (hwnd != app_hwnd)
+        if (hwnd != app_hwnd && g_dcompDevice)
             g_dcompDevice->Commit();
     }
 }
