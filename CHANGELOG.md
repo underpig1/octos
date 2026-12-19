@@ -22,3 +22,7 @@
 - Memory/COM leaks in `GetAppLocalDir`, `SelectAndInstallWallpaper`, `ReattachMainWindow`, and `ParseCommandLineArgs`.
 - `LoadAndHandleAppPrefs()` now calls `AddToStartup()` when `Pref::RunOnStartup` is `true`.
 - Removed dead `|| false` in `API.cpp`, dead `result != NULL` branch in `Bridge.cpp`, and stray semicolon in `Storage.cpp`.
+- `RemoveAudioSubscription` race condition, IEEE float vs PCM16 conversion, and `AUDCLNT_BUFFERFLAGS_SILENT` handling in `Audio.cpp`.
+- Null HWND guards before `GetClassNameW`, dead branch removal, and `KeyboardEventProc` hook handle / `GetCursorPos` fixes in `Event.cpp`.
+- `g_initializing` reset on failure, trailing NUL trim in `Base64Encode`, and 10 MB thumbnail cap in `Media.cpp`.
+- Consistent `super._off()` calls in `MonitorBridge.js` and `UserOptions.js`.

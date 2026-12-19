@@ -51,14 +51,21 @@ void GetSessionManagerAsync(std::function<void(GlobalSystemMediaTransportControl
             {
                 g_sessionManager = sender.GetResults();
                 if (!g_sessionManager)
+                {
+                    g_initializing = false;
+                    g_initCallbacks.clear();
                     return;
+                }
                 g_sessionInitialized = true;
                 for (auto& cb : g_initCallbacks)
                     cb(g_sessionManager);
                 g_initCallbacks.clear();
             }
             else
-                g_initCallbacks.clear(); });
+            {
+                g_initializing = false;
+                g_initCallbacks.clear();
+            } });
     }
 }
 
@@ -105,13 +112,21 @@ void GetTimelinePropertiesAsync(std::function<void(GlobalSystemMediaTransportCon
     }; });
 }
 
+constexpr uint64_t kMaxThumbnailBytes = 10ULL * 1024ULL * 1024ULL;
+
 // THUMBNAIL
 std::string Base64Encode(const std::vector<uint8_t> &data)
 {
+    if (data.empty())
+        return "";
     DWORD size = 0;
-    CryptBinaryToStringA(data.data(), (DWORD)data.size(), CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, nullptr, &size);
+    if (!CryptBinaryToStringA(data.data(), (DWORD)data.size(), CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, nullptr, &size) || size == 0)
+        return "";
     std::string base64(size, '\0');
-    CryptBinaryToStringA(data.data(), (DWORD)data.size(), CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, base64.data(), &size);
+    if (!CryptBinaryToStringA(data.data(), (DWORD)data.size(), CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, base64.data(), &size))
+        return "";
+    if (!base64.empty() && base64.back() == '\0')
+        base64.pop_back();
     return base64;
 }
 
@@ -125,6 +140,8 @@ std::string GetMediaThumbnail(GlobalSystemMediaTransportControlsSessionMediaProp
 
         auto stream = thumbnailRef.OpenReadAsync().get();
         auto size = stream.Size();
+        if (size == 0 || size > kMaxThumbnailBytes)
+            return "";
 
         IBuffer buffer = winrt::Windows::Storage::Streams::Buffer((uint32_t)size);
         stream.ReadAsync(buffer, (uint32_t)size, InputStreamOptions::None).get();
@@ -165,6 +182,11 @@ void GetMediaThumbnailAsync(
 
             auto stream = asyncOp.GetResults();
             auto size = stream.Size();
+            if (size == 0 || size > kMaxThumbnailBytes)
+            {
+                callback("");
+                return;
+            }
 
             winrt::Windows::Storage::Streams::Buffer buffer((uint32_t)size);
             stream.ReadAsync(buffer, (uint32_t)size, winrt::Windows::Storage::Streams::InputStreamOptions::None).Completed([callback, buffer](auto readOp, auto readStatus)
