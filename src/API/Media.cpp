@@ -7,6 +7,7 @@
 #include <shlwapi.h>
 #include <nlohmann/json.hpp>
 #include <chrono>
+#include <mutex>
 #include <unordered_set>
 
 #include "API.h"
@@ -29,6 +30,7 @@ GlobalSystemMediaTransportControlsSession oldSession = nullptr;
 winrt::event_token mediaToken{};
 winrt::event_token playbackToken{};
 winrt::event_token timelineToken{};
+std::mutex mediaSubsMutex;
 std::unordered_map<HWND, json> mediaSubscriptions;
 std::unordered_map<HWND, json> playbackSubscriptions;
 std::unordered_map<HWND, json> timelineSubscriptions;
@@ -311,7 +313,7 @@ std::string GetMediaPlaybackStatus(GlobalSystemMediaTransportControlsSessionPlay
     return "";
 }
 
-int GetMediaPlaybackRate(GlobalSystemMediaTransportControlsSessionPlaybackInfo p)
+double GetMediaPlaybackRate(GlobalSystemMediaTransportControlsSessionPlaybackInfo p)
 {
     if (p)
     {
@@ -319,7 +321,7 @@ int GetMediaPlaybackRate(GlobalSystemMediaTransportControlsSessionPlaybackInfo p
         if (ref)
             return ref.Value();
     }
-    return -1;
+    return -1.0;
 }
 
 bool GetMediaShuffleActive(GlobalSystemMediaTransportControlsSessionPlaybackInfo p)
@@ -536,7 +538,7 @@ void SubscribeToSessionChange()
                                                             else {UnsubscribeToTimelineProperties(session);}
                                                                 oldSession = session;
                                                     }
-                                                    else
+                                                    else if (oldSession)
                                                     {
                                                         SendAllMediaProperties(oldSession);
                                                         UnsubscribeToMediaProperties(oldSession);
@@ -544,6 +546,7 @@ void SubscribeToSessionChange()
                                                         SendAllPlaybackInfo(oldSession, true);
                                                         UnsubscribeToTimelineProperties(oldSession);
                                                         SendAllTimelineProperties(oldSession);
+                                                        oldSession = nullptr;
                                                     } }); }); });
 }
 
@@ -552,13 +555,15 @@ void UnsubscribeToSessionChange()
     GetSessionManagerAsync([](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                            {
                             if (sessionToken.value != 0) {
-                            sessionManager.SessionsChanged(sessionToken);
+                            sessionManager.CurrentSessionChanged(sessionToken);
                             sessionToken = {};} });
 }
 
 // EVENT: MEDIA
 void SendAllMediaProperties(GlobalSystemMediaTransportControlsSession session)
 {
+    if (!session)
+        return;
     auto asyncOp = session.TryGetMediaPropertiesAsync();
     asyncOp.Completed([](auto &&asyncOp, auto status)
                       {
@@ -566,6 +571,7 @@ void SendAllMediaProperties(GlobalSystemMediaTransportControlsSession session)
         {
             auto mediaProps = asyncOp.GetResults();
             json data = GetAllMediaPropertiesJson(mediaProps);
+            std::lock_guard<std::mutex> lock(mediaSubsMutex);
             for (auto &[hwnd, msg] : mediaSubscriptions)
                 SendEventToHwnd(hwnd, msg, data, true);
         } });
@@ -588,6 +594,8 @@ void SubscribeToMediaProperties(GlobalSystemMediaTransportControlsSession sessio
 
 void UnsubscribeToMediaProperties(GlobalSystemMediaTransportControlsSession session)
 {
+    if (!session)
+        return;
     if (mediaToken.value != 0)
     {
         session.MediaPropertiesChanged(mediaToken);
@@ -599,11 +607,19 @@ void UnsubscribeToMediaProperties(GlobalSystemMediaTransportControlsSession sess
 
 void AddMediaSubscription(HWND hwnd, json msg)
 {
-    if (!mediaSubscriptions.contains(hwnd) || mediaSubscriptions[hwnd] != msg)
+    bool needSubscribe = false;
+    {
+        std::lock_guard<std::mutex> lock(mediaSubsMutex);
+        if (!mediaSubscriptions.contains(hwnd) || mediaSubscriptions[hwnd] != msg)
+        {
+            mediaSubscriptions[hwnd] = msg;
+            needSubscribe = true;
+        }
+    }
+    if (needSubscribe)
     {
         if (sessionToken.value == 0)
             SubscribeToSessionChange();
-        mediaSubscriptions[hwnd] = msg;
         GetSessionManagerAsync([hwnd, msg](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                                {
                             auto session = sessionManager.GetCurrentSession();
@@ -616,14 +632,19 @@ void AddMediaSubscription(HWND hwnd, json msg)
 
 void RemoveMediaSubscription(HWND hwnd)
 {
-    if (mediaSubscriptions.contains(hwnd))
+    bool removed = false;
     {
-        mediaSubscriptions.erase(hwnd);
+        std::lock_guard<std::mutex> lock(mediaSubsMutex);
+        removed = mediaSubscriptions.erase(hwnd) > 0;
+    }
+    if (removed)
+    {
         GetSessionManagerAsync([hwnd](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                                {
                             auto session = sessionManager.GetCurrentSession();
                             if (session)
                             {
+                                std::lock_guard<std::mutex> lock(mediaSubsMutex);
                                 if (mediaSubscriptions.empty())
                                     UnsubscribeToMediaProperties(session);
                             } });
@@ -633,6 +654,8 @@ void RemoveMediaSubscription(HWND hwnd)
 // EVENT: PLAYBACK
 void SendAllPlaybackInfo(GlobalSystemMediaTransportControlsSession session, bool stopped)
 {
+    if (!session)
+        return;
     auto playbackInfo = session.GetPlaybackInfo();
     if (!playbackInfo)
         return;
@@ -644,6 +667,7 @@ void SendAllPlaybackInfo(GlobalSystemMediaTransportControlsSession session, bool
         wprintf(L"#######################WE ARE STOPPED");
         data["playbackStatus"] = "Stopped";
     }
+    std::lock_guard<std::mutex> lock(mediaSubsMutex);
     for (auto &[hwnd, msg] : playbackSubscriptions)
     {
         SendEventToHwnd(hwnd, msg, data, true);
@@ -671,6 +695,8 @@ void SubscribeToPlaybackInfo(GlobalSystemMediaTransportControlsSession session, 
 
 void UnsubscribeToPlaybackInfo(GlobalSystemMediaTransportControlsSession session)
 {
+    if (!session)
+        return;
     if (playbackToken.value != 0)
     {
         wprintf(L"\n\n************************* WE ARE SUBSUBSCRIBING\n\n");
@@ -683,11 +709,19 @@ void UnsubscribeToPlaybackInfo(GlobalSystemMediaTransportControlsSession session
 
 void AddPlaybackSubscription(HWND hwnd, json msg)
 {
-    if (!playbackSubscriptions.contains(hwnd) || playbackSubscriptions[hwnd] != msg)
+    bool needSubscribe = false;
+    {
+        std::lock_guard<std::mutex> lock(mediaSubsMutex);
+        if (!playbackSubscriptions.contains(hwnd) || playbackSubscriptions[hwnd] != msg)
+        {
+            playbackSubscriptions[hwnd] = msg;
+            needSubscribe = true;
+        }
+    }
+    if (needSubscribe)
     {
         if (sessionToken.value == 0)
             SubscribeToSessionChange();
-        playbackSubscriptions[hwnd] = msg;
         GetSessionManagerAsync([hwnd, msg](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                                {
                             auto session = sessionManager.GetCurrentSession();
@@ -700,14 +734,19 @@ void AddPlaybackSubscription(HWND hwnd, json msg)
 
 void RemovePlaybackSubscription(HWND hwnd)
 {
-    if (playbackSubscriptions.contains(hwnd))
+    bool removed = false;
     {
-        playbackSubscriptions.erase(hwnd);
+        std::lock_guard<std::mutex> lock(mediaSubsMutex);
+        removed = playbackSubscriptions.erase(hwnd) > 0;
+    }
+    if (removed)
+    {
         GetSessionManagerAsync([hwnd](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                                {
                             auto session = sessionManager.GetCurrentSession();
                             if (session)
                             {
+                                std::lock_guard<std::mutex> lock(mediaSubsMutex);
                                 if (playbackSubscriptions.empty())
                                     UnsubscribeToPlaybackInfo(session);
                             } });
@@ -717,8 +756,11 @@ void RemovePlaybackSubscription(HWND hwnd)
 // EVENT: TIMELINE
 void SendAllTimelineProperties(GlobalSystemMediaTransportControlsSession session)
 {
+    if (!session)
+        return;
     auto timelineInfo = session.GetTimelineProperties();
     json data = GetAllTimelinePropertiesJson(timelineInfo);
+    std::lock_guard<std::mutex> lock(mediaSubsMutex);
     for (auto &[hwnd, msg] : timelineSubscriptions)
         SendEventToHwnd(hwnd, msg, data, true);
 }
@@ -740,6 +782,8 @@ void SubscribeToTimelineProperties(GlobalSystemMediaTransportControlsSession ses
 
 void UnsubscribeToTimelineProperties(GlobalSystemMediaTransportControlsSession session)
 {
+    if (!session)
+        return;
     if (timelineToken.value != 0)
     {
         session.TimelinePropertiesChanged(timelineToken);
@@ -751,11 +795,19 @@ void UnsubscribeToTimelineProperties(GlobalSystemMediaTransportControlsSession s
 
 void AddTimelineSubscription(HWND hwnd, json msg)
 {
-    if (!timelineSubscriptions.contains(hwnd) || timelineSubscriptions[hwnd] != msg)
+    bool needSubscribe = false;
+    {
+        std::lock_guard<std::mutex> lock(mediaSubsMutex);
+        if (!timelineSubscriptions.contains(hwnd) || timelineSubscriptions[hwnd] != msg)
+        {
+            timelineSubscriptions[hwnd] = msg;
+            needSubscribe = true;
+        }
+    }
+    if (needSubscribe)
     {
         if (sessionToken.value == 0)
             SubscribeToSessionChange();
-        timelineSubscriptions[hwnd] = msg;
         GetSessionManagerAsync([hwnd, msg](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                                {
                             auto session = sessionManager.GetCurrentSession();
@@ -768,14 +820,19 @@ void AddTimelineSubscription(HWND hwnd, json msg)
 
 void RemoveTimelineSubscription(HWND hwnd)
 {
-    if (timelineSubscriptions.contains(hwnd))
+    bool removed = false;
     {
-        timelineSubscriptions.erase(hwnd);
+        std::lock_guard<std::mutex> lock(mediaSubsMutex);
+        removed = timelineSubscriptions.erase(hwnd) > 0;
+    }
+    if (removed)
+    {
         GetSessionManagerAsync([hwnd](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                                {
                             auto session = sessionManager.GetCurrentSession();
                             if (session)
                             {
+                                std::lock_guard<std::mutex> lock(mediaSubsMutex);
                                 if (timelineSubscriptions.empty())
                                     UnsubscribeToTimelineProperties(session);
                             } });
@@ -833,6 +890,8 @@ void SendMediaCommand(std::string const &cmd)
 
 void SetPlaybackPosition(int position) // in seconds
 {
+    if (position < 0)
+        return;
     GetSessionManagerAsync([position](GlobalSystemMediaTransportControlsSessionManager sessionManager)
                            {
         auto session = sessionManager.GetCurrentSession();
@@ -844,7 +903,7 @@ void SetPlaybackPosition(int position) // in seconds
                 return;
             auto controls = playbackInfo.Controls();
             if (controls && controls.IsPlaybackPositionEnabled()) {
-                int64_t ticks = static_cast<int64_t>(position * 10'000'000);
+                int64_t ticks = static_cast<int64_t>(position) * 10'000'000LL;
                 session.TryChangePlaybackPositionAsync(ticks);
             }
         } });

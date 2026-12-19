@@ -26,3 +26,4 @@
 - Null HWND guards before `GetClassNameW`, dead branch removal, and `KeyboardEventProc` hook handle / `GetCursorPos` fixes in `Event.cpp`.
 - `g_initializing` reset on failure, trailing NUL trim in `Base64Encode`, and 10 MB thumbnail cap in `Media.cpp`.
 - Consistent `super._off()` calls in `MonitorBridge.js` and `UserOptions.js`.
+- `UnsubscribeToSessionChange` wrong event (`CurrentSessionChanged`), null `session`/`oldSession` guards, 32-bit overflow in `SetPlaybackPosition`, `mediaSubsMutex` locking, and `double` return type for `GetMediaPlaybackRate` in `Media.cpp`.
