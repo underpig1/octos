@@ -49,6 +49,11 @@ jobs:
         run: msbuild Octos.vcxproj /t:InnoSetup /p:AppVersion=$env:VERSION.0
       - name: Build MSIX bundle
         run: msbuild Octos.vcxproj /t:BundleAppx /p:AppVersion=$env:VERSION.0
+
+      - name: Version release filenames
+        run: |
+          Move-Item -Force "build/OctosSetup.exe" "build/OctosSetup-v$($env:VERSION).exe"
+          Move-Item -Force "build/OctosSetup.msixbundle" "build/OctosSetup-v$($env:VERSION).msixbundle"
         
       - name: Upload build artifacts (manual run)
         if: github.event_name == 'workflow_dispatch'
@@ -57,8 +62,8 @@ jobs:
           name: octos-build-${{ github.sha }}
           path: |
             octos.min.js
-            build/OctosSetup.exe
-            build/OctosSetup.msixbundle
+            build/OctosSetup-v${{ env.VERSION }}.exe
+            build/OctosSetup-v${{ env.VERSION }}.msixbundle
           retention-days: 7
 
       - name: Release
@@ -69,8 +74,8 @@ jobs:
         with:
           files: |
             octos.min.js
-            build/OctosSetup.exe
-            build/OctosSetup.msixbundle
+            build/OctosSetup-v${{ env.VERSION }}.exe
+            build/OctosSetup-v${{ env.VERSION }}.msixbundle
             LICENSE
           body_path: ./.github/CHANGELOG.md
           generate_release_notes: true
