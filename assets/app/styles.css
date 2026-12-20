@@ -138,13 +138,24 @@ body {
     justify-content: center;
     align-items: center;
     margin-bottom: 12px;
+    border-radius: 4px;
     z-index: 2;
     cursor: pointer;
-    transition: opacity 0.1s ease, transform 0.1s ease;
+    transition: background-color 0.14s ease, opacity 0.1s ease, transform 0.1s ease;
+}
+
+.nav>.nav-item:hover {
+    background-color: var(--surface-subtle);
 }
 
 .nav-item>img {
     height: 22px;
+    opacity: 0.85;
+    transition: opacity 0.14s ease;
+}
+
+.nav>.nav-item:hover>img {
+    opacity: 1;
 }
 
 .nav-item:active {
@@ -156,7 +167,7 @@ body {
     position: relative;
     width: 45px;
     height: 0;
-    transform: translateY(calc(var(--nav-active) * 52px));
+    transform: translateY(calc(var(--nav-active) * 54px));
     transition: transform var(--transition-speed);
 }
 
@@ -492,8 +503,14 @@ html.js .tab-content.active {
     width: 16px;
     height: 16px;
     object-fit: contain;
+    opacity: 0.75;
     cursor: pointer;
-    transition: transform 0.1s ease;
+    transition: opacity 0.14s ease, transform 0.12s ease;
+}
+
+.action-icon:hover {
+    opacity: 1;
+    transform: scale(1.12);
 }
 
 .action-icon:active {

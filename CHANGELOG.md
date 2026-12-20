@@ -28,6 +28,7 @@
 - Fixed minimize/maximize/restore window handling: added `WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX`, clamped maximized `WM_NCCALCSIZE` to monitor `rcWork`, removed recursive `ShowWindow(SW_RESTORE)` from `WM_SIZE`, and handled `SIZE_MINIMIZED`/`SIZE_MAXIMIZED`/`SIZE_RESTORED` for `app_hwnd` only.
 - Added silent OTA auto-updater: checks `releases/latest`, prompts via modal, downloads `OctosSetup-v*.exe` from GitHub only, verifies SHA-256 in constant time via CryptoAPI, runs `/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS`, and injects `OCTOS_VERSION` in `release.yml`.
 - Fixed `app_hwnd` getting stuck on the loading icon: reset `g_appHwndAttached` on WebView2 attach failure, set `data->loaded = true` + `InvalidateRect` on attach, and retry `AttachWebViewController` in `ReattachMainWindow()` when already visible.
+- Added hover states to `.nav-item` and `.action-icon` and aligned `.nav-highlight` step (`52px` → `54px`) to match `42px` + `12px` spacing in `assets/app/styles.css`.
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.
