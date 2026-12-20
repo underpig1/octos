@@ -411,7 +411,13 @@ void ReattachMainWindow()
             data = new WebViewData();
             SetWindowLongPtr(app_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(data));
         }
+        bool wasVisible = IsWindowVisible(app_hwnd) != FALSE;
         ShowWindow(app_hwnd, SW_SHOW);
+        if (wasVisible && !g_appHwndAttached)
+        {
+            AttachWebViewController(app_hwnd, L"app/index.html");
+            g_appHwndAttached = true;
+        }
     }
 }
 

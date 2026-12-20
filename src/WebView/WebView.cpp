@@ -238,7 +238,11 @@ void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
                                                            [hwnd, htmlPath, controller, webview](HRESULT result, ICoreWebView2Controller *ctrl) -> HRESULT
                                                            {
                                                                if (FAILED(result))
+                                                               {
+                                                                   if (hwnd == app_hwnd)
+                                                                       g_appHwndAttached = false;
                                                                    return result;
+                                                               }
 
                                                                *controller = ctrl;
                                                                (*controller)->get_CoreWebView2(webview->put());
@@ -246,11 +250,17 @@ void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
                                                                // initialize WebViewData
                                                                WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
                                                                if (!data)
+                                                               {
+                                                                   if (hwnd == app_hwnd)
+                                                                       g_appHwndAttached = false;
                                                                    return E_FAIL;
+                                                               }
                                                                data->controller = *controller;
                                                                data->webview = *webview;
+                                                               data->loaded = true;
 
                                                                OnWebViewControllerCreated(hwnd, htmlPath, *webview, *controller);
+                                                               InvalidateRect(hwnd, nullptr, TRUE);
 
                                                                return S_OK;
                                                            })
