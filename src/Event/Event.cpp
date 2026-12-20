@@ -4,6 +4,7 @@
 #include "../main.h"
 #include "../Core/Core.h"
 #include "../WebView/WebView.h"
+#include "../Storage/Storage.h"
 #include "../Watchdog/Watchdog.h"
 #include "../TrayIcon/TrayIcon.h"
 
@@ -211,35 +212,69 @@ LRESULT CALLBACK MouseEventProc(int nCode, WPARAM wParam, LPARAM lParam)
     return CallNextHookEx(g_mouseHook, nCode, wParam, lParam);
 }
 
+static std::string VkToKeyName(const KBDLLHOOKSTRUCT *kb, bool &isPrintable)
+{
+    isPrintable = false;
+    switch (kb->vkCode)
+    {
+    case VK_RETURN: return "Enter";
+    case VK_BACK: return "Backspace";
+    case VK_TAB: return "Tab";
+    case VK_ESCAPE: return "Escape";
+    case VK_DELETE: return "Delete";
+    case VK_LEFT: return "ArrowLeft";
+    case VK_RIGHT: return "ArrowRight";
+    case VK_UP: return "ArrowUp";
+    case VK_DOWN: return "ArrowDown";
+    case VK_HOME: return "Home";
+    case VK_END: return "End";
+    default: break;
+    }
+
+    BYTE keyState[256] = {};
+    if (!GetKeyboardState(keyState))
+        return "";
+    if (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+        keyState[VK_SHIFT] |= 0x80;
+    if (GetKeyState(VK_CAPITAL) & 0x0001)
+        keyState[VK_CAPITAL] |= 0x01;
+
+    wchar_t buf[8] = {};
+    int rc = ToUnicode(kb->vkCode, kb->scanCode, keyState, buf, 8, 0);
+    if (rc > 0 && buf[0] >= 0x20)
+    {
+        isPrintable = true;
+        return to_string(std::wstring(buf, rc));
+    }
+    return "";
+}
+
 LRESULT CALLBACK KeyboardEventProc(int nCode, WPARAM wParam, LPARAM lParam)
 {
-    static auto lastEventTime = std::chrono::steady_clock::now();
-    constexpr auto debounceInterval = std::chrono::milliseconds(10);
-    if (nCode != HC_ACTION)
+    if (nCode != HC_ACTION || GetPref(Pref::DisableMouseInput))
         return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
-    wprintf(L"EVENT INIT\n");
 
-    auto now = std::chrono::steady_clock::now();
-    if (now - lastEventTime < debounceInterval)
-    {
+    // Leave OS shortcuts (Ctrl, Alt, Win) untouched
+    if ((GetAsyncKeyState(VK_CONTROL) & 0x8000) ||
+        (GetAsyncKeyState(VK_MENU) & 0x8000) ||
+        (GetAsyncKeyState(VK_LWIN) & 0x8000) ||
+        (GetAsyncKeyState(VK_RWIN) & 0x8000))
         return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
-    }
-    lastEventTime = now;
-
-    POINT screenMouse = {};
-    GetCursorPos(&screenMouse);
 
     HWND focusHwnd = GetForegroundWindow();
     if (!focusHwnd)
         return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
     wchar_t className[256] = {};
     GetClassNameW(focusHwnd, className, 256);
-    if (wcscmp(className, L"Progman") != 0)
+    bool isDesktop = wcscmp(className, L"Progman") == 0 ||
+                     wcscmp(className, L"WorkerW") == 0 ||
+                     wcscmp(className, L"SHELLDLL_DefView") == 0 ||
+                     wcscmp(className, L"SysListView32") == 0;
+    if (!isDesktop)
         return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
-    // if (not_over_wallpaper && just_released)
-    //     return CallNextHookEx(g_mouseHook, nCode, wParam, lParam);
-    // else if (just_released)
-    //     just_released = false;
+
+    POINT screenMouse = {};
+    GetCursorPos(&screenMouse);
 
     HWND hwnd = nullptr;
     for (auto &mw : ms)
@@ -255,54 +290,46 @@ LRESULT CALLBACK KeyboardEventProc(int nCode, WPARAM wParam, LPARAM lParam)
         return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
 
     WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
-    if (!data || !data->webview)
+    if (!data || !data->webview || !data->registerInput)
         return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
 
-    KBDLLHOOKSTRUCT *kb = reinterpret_cast<KBDLLHOOKSTRUCT *>(lParam);
     const char *eventType = nullptr;
-    switch (wParam)
-    {
-    case WM_KEYDOWN:
+    if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)
         eventType = "keydown";
-        break;
-    case WM_KEYUP:
+    else if (wParam == WM_KEYUP || wParam == WM_SYSKEYUP)
         eventType = "keyup";
-        break;
-    case WM_SYSKEYDOWN:
-        eventType = "keydown";
-        break;
-    case WM_SYSKEYUP:
-        eventType = "keyup";
-        break;
-    default:
-        eventType = nullptr;
-        break;
-    }
-    if (eventType)
-    {
-        wprintf(L"SENDING EVENT\n");
-        INPUT inputs[2] = {};
-        SetFocus(hwnd);
-        data->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+    if (!eventType)
+        return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
 
-        // Key down
-        inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].ki.wVk = 'A';
+    const auto *kb = reinterpret_cast<const KBDLLHOOKSTRUCT *>(lParam);
+    bool isPrintable = false;
+    std::string key = VkToKeyName(kb, isPrintable);
+    if (key.empty())
+        return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
 
-        // Key up
-        inputs[1].type = INPUT_KEYBOARD;
-        inputs[1].ki.wVk = 'A';
-        inputs[1].ki.dwFlags = KEYEVENTF_KEYUP;
+    bool shiftKey = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+    json payload = {
+        {"type", eventType},
+        {"key", key},
+        {"printable", isPrintable},
+        {"shiftKey", shiftKey}};
 
-        SendInput(2, inputs, sizeof(INPUT));
+    std::string script =
+        "(function(e){"
+        "var el=document.activeElement||document;"
+        "var ev=new KeyboardEvent(e.type,{key:e.key,shiftKey:e.shiftKey,bubbles:true,cancelable:true});"
+        "var notCanceled=el.dispatchEvent(ev);"
+        "if(notCanceled&&e.type==='keydown'&&el&&el!==document){"
+        "var editable=el.isContentEditable||el.tagName==='INPUT'||el.tagName==='TEXTAREA';"
+        "if(editable){"
+        "if(e.printable)document.execCommand('insertText',false,e.key);"
+        "else if(e.key==='Backspace')document.execCommand('delete',false,null);"
+        "else if(e.key==='Delete')document.execCommand('forwardDelete',false,null);"
+        "else if(e.key==='Enter')document.execCommand(el.tagName==='INPUT'?'insertText':'insertLineBreak',false,el.tagName==='INPUT'?'':'\\n');"
+        "else if(e.key==='Tab')document.execCommand('insertText',false,'\\t');"
+        "}}})(" + payload.dump() + ");";
 
-        UINT key = 'A';
-        LPARAM lparam = 1 | (MapVirtualKey(key, MAPVK_VK_TO_VSC) << 16);
-
-        PostMessage(hwnd, WM_KEYDOWN, key, lparam);
-        PostMessage(hwnd, WM_KEYUP, key, lparam | (1 << 31) | (1 << 30)); // transition & previous
-    }
-
+    data->webview->ExecuteScript(to_wstring(script).c_str(), nullptr);
     return CallNextHookEx(g_keyboardHook, nCode, wParam, lParam);
 }
 
@@ -310,8 +337,8 @@ void InstallEventHooks()
 {
     if (!g_mouseHook)
         g_mouseHook = SetWindowsHookEx(WH_MOUSE_LL, MouseEventProc, nullptr, 0);
-    // if (!g_keyboardHook)
-    //     g_keyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardEventProc, nullptr, 0);
+    if (!g_keyboardHook)
+        g_keyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardEventProc, nullptr, 0);
 }
 
 void UninstallEventHooks()

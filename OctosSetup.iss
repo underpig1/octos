@@ -37,6 +37,9 @@ Name: desktopicon; Description: "Create a Desktop shortcut"; GroupDescription: "
 Name: startmenuicon; Description: "Create a Start Menu shortcut"; GroupDescription: "Additional shortcuts:"
 Name: envPath; Description: "Add Octos to PATH"; GroupDescription: "Add the 'octos' toolset to PATH?"
 
+[UninstallDelete]
+Type: files; Name: "{localappdata}\Octos\preferences.json"
+
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Octos"; ValueData: """{app}\Octos.exe"" --startup"; Flags: uninsdeletevalue
 

@@ -14,6 +14,9 @@
 - Updated `.gitignore` to exclude `.env*` and `*.log`.
 - Hardened GitHub Actions workflows with explicit `permissions`, `concurrency`, `actions/checkout@v4`, `setup-node@v4`, `npm ci`, tag-gated `npm publish`, manual `upload-artifact@v4`, and `generate_release_notes: true`.
 - Versioned release asset filenames (`OctosSetup-v<version>.exe` / `.msixbundle`) in `.github/workflows/release.yml`.
+- Portable `Octos-v<version>-win64.zip` archive in `.github/workflows/release.yml` (closes #5).
+- Keyboard event forwarding via `WH_KEYBOARD_LL` + `ToUnicode` + JSON-escaped `ExecuteScript` supporting `input`, `textarea`, and `contenteditable` typing while leaving OS shortcuts intact (closes #12, #14, #7).
+- Uninstall now removes `{localappdata}\Octos\preferences.json` while preserving user `wallpapers\` (addresses #3).
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.

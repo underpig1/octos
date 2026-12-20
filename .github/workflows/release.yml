@@ -54,6 +54,7 @@ jobs:
         run: |
           Move-Item -Force "build/OctosSetup.exe" "build/OctosSetup-v$($env:VERSION).exe"
           Move-Item -Force "build/OctosSetup.msixbundle" "build/OctosSetup-v$($env:VERSION).msixbundle"
+          Compress-Archive -Path "build/x64/Release/*" -DestinationPath "build/Octos-v$($env:VERSION)-win64.zip" -Force
         
       - name: Upload build artifacts (manual run)
         if: github.event_name == 'workflow_dispatch'
@@ -64,6 +65,7 @@ jobs:
             octos.min.js
             build/OctosSetup-v${{ env.VERSION }}.exe
             build/OctosSetup-v${{ env.VERSION }}.msixbundle
+            build/Octos-v${{ env.VERSION }}-win64.zip
           retention-days: 7
 
       - name: Release
@@ -76,6 +78,7 @@ jobs:
             octos.min.js
             build/OctosSetup-v${{ env.VERSION }}.exe
             build/OctosSetup-v${{ env.VERSION }}.msixbundle
+            build/Octos-v${{ env.VERSION }}-win64.zip
             LICENSE
           body_path: ./.github/CHANGELOG.md
           generate_release_notes: true
