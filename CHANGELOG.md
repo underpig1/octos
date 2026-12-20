@@ -38,3 +38,4 @@
 - Fixed `h1` `line-height: 10px` → `1.2`, `.preview` hover/active scale, invalid `cursor: arrow` → `default`, rigid `button` width → `padding: 0 16px`, and `'Loading preview…'` ellipsis in `assets/app/styles.css`.
 - Replaced legacy float-based `.scrollbox`/`.sidebar`/`.card` layout inside `.tab-content` with Flexbox (`align-content: start`, `min-width: 0`).
 - Fixed CSS specificity bug where `html.js .tab-content` / `html.js .search` overrode `.active`, leaving all tabs blank at `opacity: 0`.
+- Redesigned `.text-input` / `.number-input` controls (flex column, 32px height matching buttons, 1px border, clean hover and non-clipped `:focus-visible` ring).

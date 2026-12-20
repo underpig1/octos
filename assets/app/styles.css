@@ -1113,29 +1113,51 @@ html.js #develop-tab.developing #develop-intro {
 
 .number-input>input,
 .text-input>input {
-    height: 25px;
-    border: 3px solid var(--surface-control);
-    background-color: var(--surface-control);
-    border-radius: 2px;
+    height: 32px;
+    border: 1px solid var(--button-border-color);
+    background-color: var(--button-color);
+    border-radius: 4px;
     color: var(--text-primary);
     font-family: var(--font-sans);
-    padding: 0 4px;
+    font-size: 12px;
+    padding: 0 8px;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.number-input>input:hover,
+.text-input>input:hover {
+    border-color: var(--text-muted);
+}
+
+.number-input>input:focus-visible,
+.text-input>input:focus-visible {
+    border-color: var(--accent);
+    outline: 1px solid var(--accent);
+    outline-offset: 0;
 }
 
 .text-input {
-    height: 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: auto;
     width: 100%;
+    margin-bottom: 8px;
 }
 
 .text-input>p,
 .select-input>p {
+    float: none;
+    width: auto;
     line-height: 16px;
-    margin-bottom: 4px;
+    margin: 0;
+    color: var(--text-secondary);
 }
 
 .text-input>input {
-    width: var(--input-width);
-    margin-left: 1px;
+    float: none;
+    width: 100%;
+    margin: 0;
 }
 
 .range-input {
