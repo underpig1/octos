@@ -97,6 +97,15 @@ begin
         Log(Format('Error while removing the [%s] from PATH: [%s]', [Path, Paths]));
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+    ResultCode: Integer;
+begin
+    Exec('taskkill.exe', '/F /T /IM Octos.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Sleep(300);
+    Result := '';
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
     if (CurStep = ssPostInstall) and WizardIsTaskSelected('envPath') then
