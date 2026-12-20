@@ -52,8 +52,8 @@ jobs:
 
       - name: Version release filenames
         run: |
-          Copy-Item -Force "build/OctosSetup.exe" "build/OctosSetup-v$($env:VERSION).exe"
-          Copy-Item -Force "build/OctosSetup.msixbundle" "build/OctosSetup-v$($env:VERSION).msixbundle"
+          Move-Item -Force "build/OctosSetup.exe" "build/OctosSetup-v$($env:VERSION).exe"
+          Move-Item -Force "build/OctosSetup.msixbundle" "build/OctosSetup-v$($env:VERSION).msixbundle"
           Compress-Archive -Path "build/x64/Release/*" -DestinationPath "build/Octos-v$($env:VERSION)-win64.zip" -Force
         
       - name: Upload build artifacts (manual run)
@@ -63,7 +63,6 @@ jobs:
           name: octos-build-${{ github.sha }}
           path: |
             octos.min.js
-            build/OctosSetup.exe
             build/OctosSetup-v${{ env.VERSION }}.exe
             build/OctosSetup-v${{ env.VERSION }}.msixbundle
             build/Octos-v${{ env.VERSION }}-win64.zip
@@ -77,7 +76,6 @@ jobs:
         with:
           files: |
             octos.min.js
-            build/OctosSetup.exe
             build/OctosSetup-v${{ env.VERSION }}.exe
             build/OctosSetup-v${{ env.VERSION }}.msixbundle
             build/Octos-v${{ env.VERSION }}-win64.zip
