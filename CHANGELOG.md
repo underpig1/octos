@@ -20,6 +20,7 @@
 - Replaced deprecated `std::wstring_convert` with Win32 `MultiByteToWideChar` / `WideCharToMultiByte` in `Storage.cpp`.
 - Added `.github/dependabot.yml` for weekly `npm` and `github-actions` updates.
 - Ran `npm audit fix --package-lock-only` (15 → 4 devDependency vulnerabilities; 0 critical).
+- Restored `img/white-arrow-down.png`, `img/white-checkmark.png`, and `white-space` properties corrupted during CSS tokenization.
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.

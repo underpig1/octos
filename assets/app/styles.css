@@ -321,7 +321,7 @@ body {
 .card-author {
     text-overflow: ellipsis;
     overflow: hidden;
-    var(--text-primary)-space: nowrap;
+    white-space: nowrap;
 }
 
 .card-info>.card-title {
@@ -379,7 +379,7 @@ body {
     border: 1px solid var(--button-border-color);
     background-color: var(--button-color);
     box-shadow: 0 2px 2px var(--shadow-soft);
-    background-image: url('img/var(--text-primary)-arrow-down.png');
+    background-image: url('img/white-arrow-down.png');
     background-size: 50%;
     background-repeat: no-repeat;
     background-position: center center;
@@ -684,7 +684,7 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
     font-family: var(--font-sans);
     font-weight: 400;
     text-overflow: ellipsis;
-    var(--text-primary)-space: nowrap;
+    white-space: nowrap;
     overflow: hidden;
 }
 
@@ -847,7 +847,7 @@ label>p {
     margin-top: 1px;
     overflow: hidden;
     text-overflow: ellipsis;
-    var(--text-primary)-space: nowrap;
+    white-space: nowrap;
     width: 120px;
 }
 
@@ -882,7 +882,7 @@ label>p {
     width: 11px;
     height: 11px;
     border-radius: 1px;
-    background-image: url("img/var(--text-primary)-checkmark.png");
+    background-image: url("img/white-checkmark.png");
     background-position: center center;
     background-size: contain;
     background-repeat: no-repeat;
@@ -1559,7 +1559,7 @@ html.js #explore-tab:has(#explore-scrollbox:empty) #explore-empty {
     padding: 52px 20px;
     overflow-y: auto;
     overflow-x: hidden;
-    var(--text-primary)-space: break-spaces;
+    white-space: break-spaces;
     padding-bottom: 64px;
 }
 
