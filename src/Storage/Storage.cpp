@@ -6,7 +6,6 @@
 #include <iostream>
 #include <fstream>
 #include <cwctype>
-#include <codecvt>
 #include <urlmon.h>
 #include <winrt/Windows.Storage.h>
 
@@ -19,14 +18,26 @@ std::vector<ConfigParams> g_allParams;
 
 std::wstring to_wstring(const std::string &utf8str)
 {
-    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-    return converter.from_bytes(utf8str);
+    if (utf8str.empty())
+        return L"";
+    int sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, utf8str.data(), static_cast<int>(utf8str.size()), nullptr, 0);
+    if (sizeNeeded <= 0)
+        return L"";
+    std::wstring result(sizeNeeded, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8str.data(), static_cast<int>(utf8str.size()), result.data(), sizeNeeded);
+    return result;
 }
 
 std::string to_string(const std::wstring &utf16str)
 {
-    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-    return converter.to_bytes(utf16str);
+    if (utf16str.empty())
+        return "";
+    int sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, utf16str.data(), static_cast<int>(utf16str.size()), nullptr, 0, nullptr, nullptr);
+    if (sizeNeeded <= 0)
+        return "";
+    std::string result(sizeNeeded, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, utf16str.data(), static_cast<int>(utf16str.size()), result.data(), sizeNeeded, nullptr, nullptr);
+    return result;
 }
 
 std::wstring GetAppPath()

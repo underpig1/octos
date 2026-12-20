@@ -17,6 +17,9 @@
 - Portable `Octos-v<version>-win64.zip` archive in `.github/workflows/release.yml` (closes #5).
 - Keyboard event forwarding via `WH_KEYBOARD_LL` + `ToUnicode` + JSON-escaped `ExecuteScript` supporting `input`, `textarea`, and `contenteditable` typing while leaving OS shortcuts intact (closes #12, #14, #7).
 - Uninstall now removes `{localappdata}\Octos\preferences.json` while preserving user `wallpapers\` (addresses #3).
+- Replaced deprecated `std::wstring_convert` with Win32 `MultiByteToWideChar` / `WideCharToMultiByte` in `Storage.cpp`.
+- Added `.github/dependabot.yml` for weekly `npm` and `github-actions` updates.
+- Ran `npm audit fix --package-lock-only` (15 → 4 devDependency vulnerabilities; 0 critical).
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.
