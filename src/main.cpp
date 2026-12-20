@@ -236,8 +236,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
     case WM_TRAYICON:
-        wprintf(L"[WinMain] Tray created\n");
-        if (lParam == WM_LBUTTONUP || lParam == WM_RBUTTONUP)
+        if (lParam == WM_LBUTTONUP || lParam == WM_LBUTTONDBLCLK)
+            RestoreMainWindow();
+        else if (lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU)
             ShowTrayMenu();
         return 0;
     case WM_CLOSEAPP:

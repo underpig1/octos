@@ -30,6 +30,7 @@
 - Fixed `app_hwnd` getting stuck on the loading icon: reset `g_appHwndAttached` on WebView2 attach failure, set `data->loaded = true` + `InvalidateRect` on attach, and retry `AttachWebViewController` in `ReattachMainWindow()` when already visible.
 - Added hover states to `.nav-item` and `.action-icon` and aligned `.nav-highlight` step (`52px` → `54px`) to match `42px` + `12px` spacing in `assets/app/styles.css`.
 - Added `PrepareToInstall` in `OctosSetup.iss` to automatically terminate running `Octos.exe` before updating files.
+- Improved tray UX: left-click opens Octos, right-click opens menu with bold **Open**, version tooltip (`Octos v<version>`), **Reload wallpapers**, **Open mods folder**, and **Check for updates**.
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.
