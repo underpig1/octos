@@ -228,21 +228,17 @@ body {
 }
 
 .scrollbox {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: calc(100% - var(--sidebar-width));
+    flex: 1 1 auto;
+    min-width: 0;
     max-height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
-    float: left;
 
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    align-content: start;
     gap: 12px;
-    padding: 16px 4px;
-    padding-right: 16px;
-    padding-top: 4px;
+    padding: 4px 16px 16px 4px;
 }
 
 .card {
@@ -251,7 +247,6 @@ body {
     height: calc(var(--card-width)/248*150); */
     aspect-ratio: 16 / 9;
     /* margin: 5px 5px; */
-    float: left;
     scroll-margin-top: 10px;
 }
 
@@ -456,6 +451,9 @@ body {
 
 html.js .tab-content {
     position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: stretch;
     width: 100%;
     height: 100%;
     opacity: 0;
@@ -471,11 +469,10 @@ html.js .tab-content {
 }
 
 .sidebar {
+    flex: 0 0 var(--sidebar-width);
     width: var(--sidebar-width);
     height: 100%;
-    float: right;
-    padding: 12px;
-    padding-bottom: 0;
+    padding: 12px 12px 0;
 }
 
 .footer-icon {

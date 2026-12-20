@@ -35,3 +35,4 @@
 - Resolved all 80 Hallmark Floor `sloplint` failures in `assets/app/` (tokenized all colors/fonts, added Hallmark stamp, `overflow-x: clip`, compositor-only `.nav-highlight` `transform` transition, `html.js`-scoped hidden states, `:disabled` styles, and modal placeholder `src`/`alt`).
 - Aligned spacing in `assets/app/styles.css` to the 4px scale (0 `REFLEX`), added `text-wrap: balance`, surface `color` pairs, `<meta name="description">`, and typographic quotes/ellipsis (`sloplint: 0 FAIL, 0 REFLEX, 1 WARN` — remaining `WARN F21` is inside a commented-out HTML block).
 - Fixed `h1` `line-height: 10px` → `1.2`, `.preview` hover/active scale, invalid `cursor: arrow` → `default`, rigid `button` width → `padding: 0 16px`, and `'Loading preview…'` ellipsis in `assets/app/styles.css`.
+- Replaced legacy float-based `.scrollbox`/`.sidebar`/`.card` layout inside `.tab-content` with Flexbox (`align-content: start`, `min-width: 0`).
