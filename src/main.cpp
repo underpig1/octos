@@ -389,6 +389,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR lpCmdLine, int nCmdSh
             InitializeTrayIcon();
             CreateMainWindow(!startHidden);
             InitializeWallpaperWindows();
+            RestoreSavedWallpapers();
             InstallEventHooks();
             wprintf(L"[WinMain] Initialized\n");
         }

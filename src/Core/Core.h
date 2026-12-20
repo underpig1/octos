@@ -22,6 +22,7 @@ void AttachWindow(HWND hwnd);
 HWND CreateWallpaperWindow(const std::wstring &htmlRelativePath);
 void InitializeWallpaperWindows();
 HWND CreateMainWindow(bool show = true);
+void RestoreSavedWallpapers();
 void RecreateWindow(LPARAM lParam);
 void RecreateWallpapers();
 void CreateMonitorWindow(HMONITOR hMon);

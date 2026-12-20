@@ -228,6 +228,8 @@ void OnWebViewControllerCreated(
 
 void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
 {
+    if (!g_webviewEnvironment)
+        return;
     // ShowWindow(hwnd, SW_SHOW);
     std::shared_ptr<wil::com_ptr<ICoreWebView2Controller>> controller = std::make_shared<wil::com_ptr<ICoreWebView2Controller>>();
     std::shared_ptr<wil::com_ptr<ICoreWebView2>> webview = std::make_shared<wil::com_ptr<ICoreWebView2>>();
@@ -258,6 +260,8 @@ void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
 
 void AttachWebViewCompositionController(HWND hwnd, const std::wstring &htmlPath)
 {
+    if (!g_webviewEnvironment)
+        return;
     wprintf(L"[WebViewAttach] Started attaching...\n");
     std::shared_ptr<wil::com_ptr<ICoreWebView2Controller>> controller = std::make_shared<wil::com_ptr<ICoreWebView2Controller>>();
     std::shared_ptr<wil::com_ptr<ICoreWebView2CompositionController>> compController = std::make_shared<wil::com_ptr<ICoreWebView2CompositionController>>();

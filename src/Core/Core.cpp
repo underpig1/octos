@@ -53,6 +53,8 @@ BOOL CALLBACK WorkerWProc(HWND hwnd, LPARAM lParam)
 void AttachWindow(HWND hwnd)
 {
     HWND progman = FindWindow(L"Progman", NULL);
+    if (!progman)
+        return;
     HWND workerw = NULL;
     SendMessageTimeout(progman, 0x052C, NULL, NULL, SMTO_NORMAL, 1000, NULL);
     EnumWindows(&WorkerWProc, reinterpret_cast<LPARAM>(&workerw));
@@ -123,7 +125,7 @@ void RecreateWallpapers()
     for (auto &mw : ms)
     {
         if (IsWindow(mw.hwnd))
-            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(&mw));
+            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw.monitor));
     }
 }
 
@@ -221,7 +223,16 @@ HWND CreateMainWindow(bool show)
 
 void RecreateWindow(LPARAM lParam)
 {
-    MonitorWindow *pmw = reinterpret_cast<MonitorWindow *>(lParam);
+    HMONITOR targetMon = reinterpret_cast<HMONITOR>(lParam);
+    MonitorWindow *pmw = nullptr;
+    for (auto &mw : ms)
+    {
+        if (mw.monitor == targetMon)
+        {
+            pmw = &mw;
+            break;
+        }
+    }
     if (pmw)
     {
         if (pmw->hwnd && IsWindow(pmw->hwnd))
@@ -245,7 +256,10 @@ void RecreateWindow(LPARAM lParam)
 void SetWallpaperVisibility(bool visible)
 {
     for (auto &mw : ms)
-        ShowWindow(mw.hwnd, visible ? SW_SHOW : SW_HIDE);
+    {
+        if (!visible || !mw.htmlPath.empty())
+            ShowWindow(mw.hwnd, visible ? SW_SHOW : SW_HIDE);
+    }
 }
 
 std::wstring GetDeviceStringFromSzDevice(const std::wstring &szDevice)
@@ -275,16 +289,21 @@ std::vector<std::wstring> GetMonitorIds()
 
 std::vector<std::wstring> GetSiblingMonitorIds(HWND hwnd)
 {
-    MonitorWindow thisMw;
+    std::vector<std::wstring> siblingIds;
+    MonitorWindow *thisMw = nullptr;
     for (auto &mw : ms)
     {
         if (mw.hwnd == hwnd)
-            thisMw = mw;
+        {
+            thisMw = &mw;
+            break;
+        }
     }
-    std::vector<std::wstring> siblingIds;
+    if (!thisMw || thisMw->htmlPath.empty())
+        return siblingIds;
     for (auto &mw : ms)
     {
-        if (mw.htmlPath == thisMw.htmlPath && mw.hwnd != hwnd)
+        if (mw.htmlPath == thisMw->htmlPath && mw.hwnd != hwnd)
         {
             MONITORINFOEXW mi = {};
             mi.cbSize = sizeof(mi);
@@ -334,8 +353,30 @@ void NavigateWallpaperByMonitorId(std::wstring monitorId, std::wstring url)
     if (mw && mw->hwnd && mw->htmlPath != url)
     {
         mw->htmlPath = url;
-        PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw));
+        PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw->monitor));
         // NavigateWindow(mw->hwnd, url);
+    }
+}
+
+void RestoreSavedWallpapers()
+{
+    json prefs = LoadPrefs();
+    if (!prefs.contains("selected") || !prefs["selected"].is_object())
+        return;
+    std::vector<ConfigParams> allParams = IterateWallpapersDir();
+    for (auto &[monitorId, folderVal] : prefs["selected"].items())
+    {
+        if (!folderVal.is_string())
+            continue;
+        std::wstring targetFolder = to_wstring(folderVal.get<std::string>());
+        for (const auto &p : allParams)
+        {
+            if (p.folderPath == targetFolder && !p.entryPath.empty())
+            {
+                NavigateWallpaperByMonitorId(to_wstring(monitorId), p.entryPath);
+                break;
+            }
+        }
     }
 }
 
@@ -346,7 +387,7 @@ void NavigateAllWallpapers(std::wstring url)
         if (mw.hwnd && mw.htmlPath != url)
         {
             mw.htmlPath = url;
-            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(&mw));
+            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw.monitor));
         }
     }
 }

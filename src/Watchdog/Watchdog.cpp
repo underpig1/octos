@@ -171,7 +171,7 @@ void WatchdogProc()
             {
                 recreateAt.erase(it);
                 wprintf(L"[Watchdog] Recreating window... %p \n", mw.hwnd);
-                PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(&mw));
+                PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw.monitor));
             }
             continue;
         }
@@ -231,7 +231,7 @@ void WatchdogProc()
                 if (!CheckIfExpanded(mw.hwnd, g_monitors[i]))
                 {
                     mw.fixing = true;
-                    PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(&mw));
+                    PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw.monitor));
                 }
             }
         }
