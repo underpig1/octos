@@ -116,7 +116,7 @@ body {
     position: relative;
     grid-column: 2 / 4;
     grid-row: 2 / 3;
-    margin-left: 5px;
+    margin-left: 4px;
 }
 
 .footer {
@@ -126,7 +126,7 @@ body {
     z-index: 3;
     align-items: center;
     justify-content: space-between;
-    padding: 0 25px;
+    padding: 0 24px;
     border-radius: inherit;
     background-color: inherit;
 }
@@ -137,7 +137,7 @@ body {
     height: 42px;
     justify-content: center;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     z-index: 2;
     cursor: pointer;
     transition: opacity 0.1s ease, transform 0.1s ease;
@@ -186,7 +186,7 @@ body {
 }
 
 #title {
-    margin-left: 75px;
+    margin-left: 76px;
     opacity: 1;
     transition: opacity 0.2s;
     pointer-events: none;
@@ -197,7 +197,7 @@ body {
     width: 130px;
     height: 32px;
     margin-left: auto;
-    margin-right: 10px;
+    margin-right: 12px;
     justify-content: space-between;
     align-items: center;
 }
@@ -239,10 +239,10 @@ body {
 
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 10px;
-    padding: 15px 5px;
-    padding-right: 15px;
-    padding-top: 5px;
+    gap: 12px;
+    padding: 16px 4px;
+    padding-right: 16px;
+    padding-top: 4px;
 }
 
 .card {
@@ -268,6 +268,7 @@ body {
     background-position: center center;
     transition: transform 0.14s ease, box-shadow 0.14s ease;
     transform-style: preserve-3d;
+    color: var(--text-primary);
 }
 
 .card-content:hover {
@@ -316,7 +317,7 @@ body {
     align-items: flex-end;
     justify-content: space-between;
     gap: 8px;
-    padding: 0 12px 9px;
+    padding: 0 12px 8px;
     background: linear-gradient(to top, var(--scrim-card), rgba(0, 0, 0, 0));
     font-size: 13px;
 }
@@ -367,7 +368,7 @@ body {
     opacity: 0;
     transition: opacity var(--transition-speed);
     z-index: 2;
-    margin-right: calc(var(--sidebar-width) - 175px);
+    margin-right: calc(var(--sidebar-width) - 176px);
 }
 
 .card .checkmark,
@@ -387,6 +388,7 @@ body {
     background-size: 50%;
     background-repeat: no-repeat;
     background-position: center center;
+    color: var(--text-primary);
 }
 
 .card.selected .checkmark,
@@ -404,7 +406,7 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 5px;
+    gap: 4px;
     top: 10px;
     right: 10px;
     align-items: flex-end;
@@ -412,7 +414,7 @@ body {
 
 .monitor-indicator {
     position: relative;
-    padding: 2px 10px;
+    padding: 2px 12px;
     border-radius: 999px;
     display: inline;
     color: var(--text-primary);
@@ -422,7 +424,7 @@ body {
     box-shadow: 0 2px 2px var(--shadow-soft);
     border: 1px solid var(--button-border-color);
     background-color: var(--button-color);
-    transition: padding-left 0.2s ease;
+    transition: transform 0.2s ease;
 }
 
 .monitor-indicator::after {
@@ -472,14 +474,14 @@ html.js .tab-content {
     width: var(--sidebar-width);
     height: 100%;
     float: right;
-    padding: 10px;
+    padding: 12px;
     padding-bottom: 0;
 }
 
 .footer-icon {
     opacity: 0.5;
     height: 24px;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
 }
 
 .footer>.action-icons {
@@ -507,6 +509,7 @@ h1 {
     color: var(--text-body);
     font-weight: 500;
     line-height: 10px;
+    text-wrap: balance;
 }
 
 .card-description {
@@ -523,7 +526,7 @@ h1 {
 }
 
 .author {
-    margin-top: -3px;
+    margin-top: -4px;
     font-size: 12px;
     color: var(--text-muted);
     font-weight: normal;
@@ -536,7 +539,7 @@ h1 {
     border-radius: 4px;
     border: 1px solid var(--button-border-color);
     background-color: var(--button-color);
-    margin-bottom: 15px;
+    margin-bottom: 16px;
     display: none;
     aspect-ratio: 16 / 9;
     background-size: cover;
@@ -571,7 +574,7 @@ h1 {
 
 .description {
     margin: 0;
-    margin-bottom: 15px;
+    margin-bottom: 16px;
 }
 
 #explore-card-description .description {
@@ -604,7 +607,7 @@ button {
     width: 170px;
     max-width: 100%;
     height: 32px;
-    margin: 3px 0;
+    margin: 4px 0;
     font-size: 12px;
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -670,7 +673,7 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 .monitor-item {
     width: 100%;
     height: 35px;
-    padding: 0 15px;
+    padding: 0 16px;
     line-height: 35px;
     color: var(--text-primary);
     border-bottom: 1px solid var(--button-border-color);
@@ -709,8 +712,8 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
     flex-grow: 1;
     overflow-y: auto;
     margin-top: 0;
-    margin-right: -10px;
-    padding-right: 10px;
+    margin-right: -8px;
+    padding-right: 12px;
     padding-top: 1px;
     overflow-x: hidden;
 }
@@ -748,7 +751,7 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 
 .upload-card img {
     height: 12px;
-    margin-right: 10px;
+    margin-right: 12px;
 }
 
 .outline-button {
@@ -771,7 +774,7 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 }
 
 .settings-section {
-    margin-top: -5px;
+    margin-top: -4px;
     margin-bottom: 20px;
     overflow-x: hidden;
 }
@@ -783,9 +786,9 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 .side-by-side {
     width: max-content;
     display: flex;
-    gap: 10px;
-    margin-top: -5px;
-    margin-bottom: 10px;
+    gap: 12px;
+    margin-top: -4px;
+    margin-bottom: 12px;
 }
 
 .subheader {
@@ -806,8 +809,8 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 
 .settings-main>.subheader {
     line-height: 0;
-    margin-bottom: 25px;
-    margin-top: 25px;
+    margin-bottom: 24px;
+    margin-top: 24px;
 }
 
 hr {
@@ -828,7 +831,7 @@ label {
     font-size: 13px;
     font-weight: normal;
     width: max-content;
-    margin-bottom: -6px;
+    margin-bottom: -4px;
 }
 
 input {
@@ -850,7 +853,7 @@ label>p {
 }
 
 .checkbox-input>p {
-    margin-left: 10px;
+    margin-left: 12px;
     width: auto;
 }
 
@@ -871,7 +874,7 @@ label>p {
 .checkbox-input>.checkmark {
     position: relative;
     display: block;
-    margin-left: 5.5px;
+    margin-left: 4px;
     margin-top: 4px;
     width: 11px;
     height: 11px;
@@ -896,7 +899,7 @@ label>p {
 }
 
 .settings-description {
-    margin-top: -5px;
+    margin-top: -4px;
     color: gray;
     margin-bottom: 20px;
 }
@@ -925,7 +928,7 @@ html.js .develop-main {
 
 #develop-intro>* {
     float: left;
-    margin-bottom: 15px;
+    margin-bottom: 16px;
 }
 
 #develop-intro {
@@ -942,7 +945,7 @@ html.js .develop-main {
 
 #develop-intro>* {
     float: left;
-    margin-bottom: 15px;
+    margin-bottom: 16px;
 }
 
 #develop-tab.developing .develop-main {
@@ -964,7 +967,7 @@ html.js #develop-tab.developing #develop-intro {
 
 .card-edit {
     cursor: pointer;
-    margin-left: 5px;
+    margin-left: 4px;
 }
 
 .card-options>label {
@@ -977,7 +980,7 @@ html.js #develop-tab.developing #develop-intro {
     height: 5px;
     border-radius: 2.5px;
     width: 100%;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .range-input>input::-webkit-slider-thumb {
@@ -993,7 +996,7 @@ html.js #develop-tab.developing #develop-intro {
 
 .range-input>p {
     margin: 0;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
 }
 
 /* .file-input>input {
@@ -1005,7 +1008,7 @@ html.js #develop-tab.developing #develop-intro {
     width: 100%;
     height: 100%;
     text-align: center;
-    padding: 0 5px;
+    padding: 0 4px;
 }
 
 .file-input {
@@ -1013,7 +1016,7 @@ html.js #develop-tab.developing #develop-intro {
     height: 30px;
     line-height: 30px;
     border-radius: 4px;
-    margin-top: 5px;
+    margin-top: 4px;
     background-color: var(--surface-control);
     text-align: center;
     float: left;
@@ -1040,7 +1043,7 @@ html.js #develop-tab.developing #develop-intro {
 
 .file-input>p::after {
     color: gray;
-    margin-left: 15px;
+    margin-left: 16px;
     content: var(--after-content);
 }
 
@@ -1113,7 +1116,7 @@ html.js #develop-tab.developing #develop-intro {
     border-radius: 2px;
     color: var(--text-primary);
     font-family: var(--font-sans);
-    padding: 0 5px;
+    padding: 0 4px;
 }
 
 .text-input {
@@ -1162,7 +1165,7 @@ html.js #develop-tab.developing #develop-intro {
     color: var(--text-select);
     font-family: var(--font-sans);
     outline: none !important;
-    padding: 0 3px;
+    padding: 0 4px;
 }
 
 .select-input>select,
@@ -1195,14 +1198,14 @@ html.js #develop-tab.developing #develop-intro {
 .develop-back {
     height: 12px;
     cursor: pointer;
-    margin-right: 15px;
+    margin-right: 16px;
 }
 
 .develop-tabs {
     width: 100%;
     height: 50px;
     display: flex;
-    gap: 5px;
+    gap: 4px;
     flex-wrap: wrap;
     align-items: center;
     padding: 0 20px;
@@ -1212,7 +1215,7 @@ html.js #develop-tab.developing #develop-intro {
     color: gray;
     font-size: 11pt;
     cursor: pointer;
-    padding: 5px 15px;
+    padding: 4px 16px;
     border-radius: 20px;
     border: 1px solid transparent;
     transition: border 0.2s ease, background-color 0.2s ease;
@@ -1235,7 +1238,7 @@ html.js #develop-tab.developing #develop-intro {
     justify-content: space-around;
     width: 125px;
     height: 45px;
-    padding: 0 5px;
+    padding: 0 4px;
 }
 
 .develop-button {
@@ -1283,7 +1286,7 @@ html.js .develop-tab-content {
 
 .title {
     width: var(--input-width);
-    margin: 6px 0;
+    margin: 8px 0;
     line-height: 30px;
     margin-top: -2px;
 }
@@ -1309,7 +1312,7 @@ html.js .develop-tab-content {
 #restore-preferences {
     width: max-content;
     margin-top: auto;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
 }
 
 .sidebar:has(.develop-metadata) {
@@ -1354,7 +1357,7 @@ html.js .develop-tab-content {
     background-color: var(--body-color-alpha);
     border-radius: 4px;
     border: 1px solid var(--button-border-color);
-    padding: 15px 20px;
+    padding: 16px 20px;
     transform: translateY(25px);
     transition: transform var(--transition-speed);
 }
@@ -1396,7 +1399,7 @@ html.js .develop-tab-content {
 
 .modal-buttons {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     float: left;
     width: 100%;
 }
@@ -1432,8 +1435,8 @@ button.inactive {
     width: auto;
     filter: brightness(10);
     opacity: 0.5;
-    margin-right: 10px;
-    margin-bottom: 3px;
+    margin-right: 12px;
+    margin-bottom: 4px;
 }
 
 .card-description.inactive {
@@ -1444,9 +1447,9 @@ button.inactive {
     display: none;
     height: 25px;
     width: 100%;
-    padding: 15px 8px;
-    margin-top: 10px;
-    margin-bottom: 10px;
+    padding: 16px 8px;
+    margin-top: 12px;
+    margin-bottom: 12px;
     border: 1px solid var(--button-border-color);
     background-color: var(--button-color);
     border-radius: 4px;
@@ -1515,12 +1518,12 @@ html.js #explore-empty {
 .develop-options-label {
     color: var(--text-muted);
     font-size: 9pt;
-    margin-bottom: 15px;
+    margin-bottom: 16px;
 }
 
 #layout-console {
     position: absolute;
-    margin: 10px;
+    margin: 12px;
     width: calc(100% - 20px);
     height: calc(100% - 20px);
     border-radius: 8px;
@@ -1528,11 +1531,11 @@ html.js #explore-empty {
     color: var(--text-console);
     font-family: var(--font-sans);
     font-size: 11pt;
-    padding: 50px 20px;
+    padding: 52px 20px;
     overflow-y: auto;
     overflow-x: hidden;
     var(--text-primary)-space: break-spaces;
-    padding-bottom: 65px;
+    padding-bottom: 64px;
 }
 
 @media only screen and (min-width: 903px) {
@@ -1570,7 +1573,7 @@ html.js .search {
     color: var(--text-muted);
     font-family: var(--font-sans);
     background-color: transparent;
-    padding: 5px 7px;
+    padding: 4px 8px;
 }
 
 .search-clear {

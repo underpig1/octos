@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Octos desktop app for managing, exploring, and configuring interactive HTML wallpapers.">
     <title>Octos</title>
     <link rel="stylesheet" href="styles.css">
     <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@codemirror/view@6.26.0/style.css"> -->
@@ -117,7 +118,7 @@
                 </div>
             </div>
             <div class="tab-content active" id="modules-tab">
-                <a id="modules-empty" onclick="uploadMod()">Looks like you don't have any mods installed. Click here to install a mod from a .zip file.</a>
+                <a id="modules-empty" onclick="uploadMod()">Looks like you don’t have any mods installed. Click here to install a mod from a .zip file.</a>
                 <div class="scrollbox" id="modules-scrollbox"></div>
                 <div class="sidebar">
                     <div id="modules-card-description" class="card-description inactive">
@@ -156,7 +157,7 @@
                                 <div id="develop-editor"></div>
                             </div>
                             <div class="develop-tab-content" id="docs-tab" style="text-align: center;">
-                                <p style="color: gray; position: absolute; transform: translate(-50%, -50%); left: 50%; top: 50%; z-index: -1;">Loading docs...</p>
+                                <p style="color: gray; position: absolute; transform: translate(-50%, -50%); left: 50%; top: 50%; z-index: -1;">Loading docs…</p>
                             </div>
                         </div>
                         <!-- <div class="develop-buttons">
@@ -227,7 +228,7 @@
                                 <p>Pause when hidden</p>
                                 <span class="checkmark"></span>
                             </label>
-                            <p class="settings-description">Pause all wallpapers when another app is in full screen. This allows your wallpapers to take up virtually no resources when you aren't looking at them.</p>
+                            <p class="settings-description">Pause all wallpapers when another app is in full screen. This allows your wallpapers to take up virtually no resources when you aren’t looking at them.</p>
                             <label class="checkbox-input">
                                 <input class="settings-input" id="enableGPU" type="checkbox" onchange="updateAppOptions(this)" checked requires-restart>
                                 <p>Hardware acceleration</p>
