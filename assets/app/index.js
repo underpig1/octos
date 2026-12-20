@@ -1,3 +1,4 @@
+document.documentElement.classList.add('js');
 // GLOBALS
 var focusedIds = { explore: null, modules: null };
 var isVisible = true;
@@ -1074,8 +1075,6 @@ function sendWallpaperAllOptions(monitorId) {
         }
     }
 }
-
-document.documentElement.classList.add('js');
 
 // KEYBOARD ACTIVATION FOR CUSTOM ROLE=BUTTON CONTROLS
 document.addEventListener('keydown', (e) => {
