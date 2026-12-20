@@ -28,3 +28,4 @@
 - `g_initializing` reset on failure, trailing NUL trim in `Base64Encode`, and 10 MB thumbnail cap in `Media.cpp`.
 - Consistent `super._off()` calls in `MonitorBridge.js` and `UserOptions.js`.
 - `UnsubscribeToSessionChange` wrong event (`CurrentSessionChanged`), null `session`/`oldSession` guards, 32-bit overflow in `SetPlaybackPosition`, `mediaSubsMutex` locking, and `double` return type for `GetMediaPlaybackRate` in `Media.cpp`.
+- Synced `enableSandboxing` (`true`) and `allowNotifs` defaults across `index.html`/`index.js`, cloned `appOptionsDefaults`, escaped `exec` values with `JSON.stringify`, added null guards in `index.js`, and rejected missing WebView2 bridge in `Interface._request()`.

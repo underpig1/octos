@@ -1027,7 +1027,7 @@ function updateCardOptions(force = false) {
                                         window.chrome.webview.postMessage({
                                             type: 'exec',
                                             'monitor-id': monitorId,
-                                            data: `{ const f = ${options[inputId].onchangeload}; f("${value}"); };`
+                                            data: `{ const f = ${options[inputId].onchangeload}; f(${JSON.stringify(value)}); };`
                                         });
                                     }
                                 }
@@ -1062,14 +1062,14 @@ function sendWallpaperAllOptions(monitorId) {
             window.chrome.webview.postMessage({
                 type: 'exec',
                 'monitor-id': monitorId,
-                data: `{ const f = ${options[inputId].onload}; f("${value}"); };`
+                data: `{ const f = ${options[inputId].onload}; f(${JSON.stringify(value)}); };`
             });
         }
         if (options[inputId].hasOwnProperty('onchangeload')) {
             window.chrome.webview.postMessage({
                 type: 'exec',
                 'monitor-id': monitorId,
-                data: `{ const f = ${options[inputId].onchangeload}; f("${value}"); };`
+                data: `{ const f = ${options[inputId].onchangeload}; f(${JSON.stringify(value)}); };`
             });
         }
     }
@@ -1111,7 +1111,7 @@ function modalPreview() {
 // USER PREFERENCES
 var userPrefs = {}
 const appOptionsDefaults = {
-    "disableMouseInput": false, "memorySaver": true, "runOnStartup": true, "enableGPU": true, "enableSandboxing": false, "sendNotifs": true
+    "disableMouseInput": false, "memorySaver": true, "runOnStartup": true, "enableGPU": true, "enableSandboxing": true, "allowNotifs": true
 }
 
 function dumpUserPrefs() {
@@ -1119,11 +1119,11 @@ function dumpUserPrefs() {
         var filteredPrefs = {
             ...userPrefs,
             modOptions: Object.fromEntries(
-                Object.entries(userPrefs.modOptions)
+                Object.entries(userPrefs.modOptions || {})
                     .filter(([key]) => key !== previewModData.folderPath)
             ),
             modData: Object.fromEntries(
-                Object.entries(userPrefs.modData)
+                Object.entries(userPrefs.modData || {})
                     .filter(([key]) => key !== previewModData.folderPath)
             )
         };
@@ -1151,7 +1151,7 @@ function restoreAppOptions() {
                         el.value = userPrefs.appOptions[id]
                     }
                 }
-                if (!restartRequired && changed && el.hasAttribute('requires-restart')) restartRequired = true;
+                if (!restartRequired && changed && el && el.hasAttribute('requires-restart')) restartRequired = true;
             }
             dumpUserPrefs();
             if (restartRequired) promptRestart();
@@ -1183,7 +1183,7 @@ function handleRecieveUserPrefs(msg) {
         modData: {},
         modOptions: {},
         selected: {},
-        appOptions: appOptionsDefaults
+        appOptions: { ...appOptionsDefaults }
     }, msg.data ?? {});
     console.log('recieved prefs', userPrefs);
 
