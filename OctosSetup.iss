@@ -16,6 +16,8 @@ WizardSmallImageFile=./img/small-wizard.bmp
 DisableDirPage=false
 OutputDir=build
 DisableProgramGroupPage=yes
+CloseApplications=yes
+RestartApplications=yes
 ; LicenseFile=LICENSE
 
 [Files]

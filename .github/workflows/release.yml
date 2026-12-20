@@ -43,6 +43,9 @@ jobs:
 
       - name: Setup MSVC env
         uses: ilammy/msvc-dev-cmd@v1
+      - name: Inject app version
+        run: |
+          (Get-Content src/main.h) -replace '#define OCTOS_VERSION "[^"]+"', "#define OCTOS_VERSION `"$($env:VERSION)`"" | Set-Content src/main.h
       - name: Integrate vcpkg
         run: vcpkg integrate install
       - name: Build InnoSetup

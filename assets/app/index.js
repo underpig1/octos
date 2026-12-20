@@ -110,6 +110,9 @@ window.chrome.webview.addEventListener('message', (e) => {
     else if (msg.type == 'monitor-ids') {
         handleRecieveMonitorIds(msg);
     }
+    else if (msg.type == 'app-version') {
+        checkForOtaUpdate(msg.version);
+    }
     else if (msg.type == 'downloaded-wallpaper')
         onWallpaperDownloaded(msg.id);
     else if (msg.type == 'installed-wallpaper')
@@ -1685,3 +1688,55 @@ function handleOnPreview(config) {
 }
 
 window.addEventListener('contextmenu', e => e.preventDefault());
+
+// OTA AUTO-UPDATE CHECK
+const OTA_REPO = 'thesatyamjain/octos';
+
+function compareSemver(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+        if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+        if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+}
+
+async function checkForOtaUpdate(currentVersion) {
+    try {
+        const res = await fetch(`https://api.github.com/repos/${OTA_REPO}/releases/latest`, {
+            headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (!res.ok) return;
+        const release = await res.json();
+        const latestTag = release.tag_name || '';
+        if (compareSemver(latestTag, currentVersion) <= 0) return;
+
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const installer = assets.find(a => /^OctosSetup-v.+\.exe$/i.test(a.name))
+            || assets.find(a => /^OctosSetup\.exe$/i.test(a.name));
+        if (!installer || !installer.browser_download_url || !installer.digest) return;
+
+        const sha256 = String(installer.digest).replace(/^sha256:/i, '').trim();
+        if (!/^[a-f0-9]{64}$/i.test(sha256)) return;
+
+        modalDialog(
+            `Update available (${latestTag})`,
+            `A new version of Octos is available (you have v${currentVersion}). Download, verify, and install it now?`
+        );
+        modalListener = (ok) => {
+            if (!ok) return;
+            window.chrome.webview.postMessage({
+                type: 'install-update',
+                url: installer.browser_download_url,
+                sha256
+            });
+        };
+    } catch (_) {
+        // Silent failure when offline
+    }
+}
+
+if (window.chrome?.webview?.postMessage) {
+    window.chrome.webview.postMessage({ type: 'request-version' });
+}
