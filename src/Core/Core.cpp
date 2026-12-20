@@ -197,11 +197,12 @@ HWND CreateMainWindow(bool show)
     WebViewData *data = new WebViewData();
     const int clientWidth = 850;
     const int clientHeight = 500;
-    HWND hwnd = CreateWindowExW(0, CLASS_NAME, L"Octos", WS_THICKFRAME | WS_BORDER, CW_USEDEFAULT, CW_USEDEFAULT, clientWidth, clientHeight, nullptr, nullptr, g_hInstance, reinterpret_cast<LPVOID>(data));
+    const DWORD style = WS_THICKFRAME | WS_BORDER | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+    HWND hwnd = CreateWindowExW(0, CLASS_NAME, L"Octos", style, CW_USEDEFAULT, CW_USEDEFAULT, clientWidth, clientHeight, nullptr, nullptr, g_hInstance, reinterpret_cast<LPVOID>(data));
     UINT dpi = GetDpiForWindow(hwnd);
     float scale = dpi / 96.0f;
     RECT rect = {0, 0, static_cast<LONG>(clientWidth * scale), static_cast<LONG>(clientHeight * scale)};
-    AdjustWindowRectEx(&rect, WS_THICKFRAME | WS_BORDER, FALSE, 0);
+    AdjustWindowRectEx(&rect, style, FALSE, 0);
     int width = rect.right - rect.left;
     int height = rect.bottom - rect.top;
     SetWindowPos(hwnd, nullptr, 0, 0, width, height, SWP_NOZORDER | SWP_NOMOVE);
@@ -420,10 +421,9 @@ void RestoreMainWindow()
     {
         WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
         if (data && data->controller)
-        {
             data->controller->put_IsVisible(TRUE);
-            ShowWindow(app_hwnd, SW_RESTORE);
-        }
+        ShowWindow(app_hwnd, SW_RESTORE);
+        SetForegroundWindow(app_hwnd);
     }
     else
     {
@@ -436,20 +436,12 @@ void RestoreMainWindow()
 
 void MinimizeMainWindow()
 {
-    WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
-    if (data && data->controller)
-    {
-        data->controller->put_IsVisible(FALSE);
-        ShowWindow(app_hwnd, SW_MINIMIZE);
-    }
+    ShowWindow(app_hwnd, SW_MINIMIZE);
 }
 
 void OnMainWindowRestore()
 {
     WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
     if (data && data->controller)
-    {
         data->controller->put_IsVisible(TRUE);
-        ShowWindow(app_hwnd, SW_RESTORE);
-    }
 }

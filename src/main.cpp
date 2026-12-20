@@ -92,12 +92,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         if (hwnd == app_hwnd && wParam == TRUE)
         {
-            wprintf(L"WE ARE RUNNING\n");
             NCCALCSIZE_PARAMS *pParams = (NCCALCSIZE_PARAMS *)lParam;
-            const int border = 8;
-            pParams->rgrc[0].left += border;
-            pParams->rgrc[0].right -= border;
-            pParams->rgrc[0].bottom -= border;
+            if (IsZoomed(hwnd))
+            {
+                HMONITOR hMon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                MONITORINFO mi = {sizeof(mi)};
+                if (GetMonitorInfo(hMon, &mi))
+                    pParams->rgrc[0] = mi.rcWork;
+            }
+            else
+            {
+                const int border = GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
+                pParams->rgrc[0].left += border;
+                pParams->rgrc[0].right -= border;
+                pParams->rgrc[0].bottom -= border;
+            }
             return 0;
         }
         break;
@@ -153,9 +162,19 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         HandleOnCreate(hwnd, lParam);
         return TRUE;
     case WM_SIZE:
-        wprintf(L"[WinMain] Resized\n");
-        if (wParam == SIZE_RESTORED)
-            OnMainWindowRestore();
+        if (hwnd == app_hwnd)
+        {
+            if (wParam == SIZE_MINIMIZED)
+            {
+                WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+                if (data && data->controller)
+                    data->controller->put_IsVisible(FALSE);
+            }
+            else if (wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED)
+            {
+                OnMainWindowRestore();
+            }
+        }
         HandleResize(hwnd, lParam);
         return 0;
     case WM_ACTIVATE:

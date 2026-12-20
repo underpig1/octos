@@ -25,6 +25,7 @@
 - Removed `--allow-file-access-from-files` from `WebView.cpp` (wallpapers already use `https://local.octos/`).
 - Added 512 MB total archive extraction cap in `ExtractZip` (`Storage.cpp`).
 - Pointed `release.yml` `body_path` to `./CHANGELOG.md` and copied (instead of moved) `OctosSetup.exe` so both versioned and `README.md` unversioned links work.
+- Fixed minimize/maximize/restore window handling: added `WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX`, clamped maximized `WM_NCCALCSIZE` to monitor `rcWork`, removed recursive `ShowWindow(SW_RESTORE)` from `WM_SIZE`, and handled `SIZE_MINIMIZED`/`SIZE_MAXIMIZED`/`SIZE_RESTORED` for `app_hwnd` only.
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.
