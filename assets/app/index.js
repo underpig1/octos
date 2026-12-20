@@ -1075,6 +1075,8 @@ function sendWallpaperAllOptions(monitorId) {
     }
 }
 
+document.documentElement.classList.add('js');
+
 // KEYBOARD ACTIVATION FOR CUSTOM ROLE=BUTTON CONTROLS
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
