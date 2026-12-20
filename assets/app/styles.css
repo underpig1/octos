@@ -508,7 +508,7 @@ h1 {
     font-size: 20px;
     color: var(--text-body);
     font-weight: 500;
-    line-height: 10px;
+    line-height: 1.2;
     text-wrap: balance;
 }
 
@@ -550,11 +550,16 @@ h1 {
 }
 
 .preview:hover {
-    transform: scale(0.95);
+    transform: scale(1.02);
+    border-color: var(--text-muted);
+}
+
+.preview:active {
+    transform: scale(0.98);
 }
 
 .preview::before {
-    content: 'Loading preview...';
+    content: 'Loading preview…';
     color: var(--text-muted);
     position: absolute;
     top: 50%;
@@ -589,7 +594,7 @@ a {
     text-decoration: solid;
     text-decoration-color: var(--text-muted);
     text-decoration-line: none;
-    cursor: arrow;
+    cursor: default;
 }
 
 a.linked {
@@ -604,7 +609,8 @@ p {
 }
 
 button {
-    width: 170px;
+    min-width: 0;
+    padding: 0 16px;
     max-width: 100%;
     height: 32px;
     margin: 4px 0;
