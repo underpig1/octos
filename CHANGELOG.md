@@ -35,6 +35,7 @@
 - Styled `.checkbox-input` checkboxes as animated pill toggle switches in `assets/app/styles.css`.
 - Fixed Settings scrollbar position (moved `max-width: 640px` to `.settings-main > *` so `#settings-scrollbox` spans full width) and cleaned up `hr` (`width: 100%`, hairline border).
 - Synced maximize/restore button state (`window-state` event from `Bridge.cpp` / `WM_SIZE`) with a crisp CSS restore double-square icon and dynamic `aria-label`.
+- Made the bottom-left footer logo clickable (`showAboutModal()`): shows version tooltip + About modal with manual update check and hover opacity feedback.
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.

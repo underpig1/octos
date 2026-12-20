@@ -519,9 +519,15 @@ html.js .tab-content.active {
 }
 
 .footer-icon {
-    opacity: 0.5;
+    opacity: 0.55;
     height: 24px;
     margin-bottom: 4px;
+    cursor: pointer;
+    transition: opacity 0.14s ease;
+}
+
+.footer-icon:hover {
+    opacity: 1;
 }
 
 .footer>.action-icons {

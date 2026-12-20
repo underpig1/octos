@@ -111,6 +111,10 @@ window.chrome.webview.addEventListener('message', (e) => {
         handleRecieveMonitorIds(msg);
     }
     else if (msg.type == 'app-version') {
+        window.octosVersion = msg.version;
+        const logo = document.getElementById('footer-logo');
+        if (logo && msg.version)
+            logo.title = `Octos v${msg.version} — About & updates`;
         checkForOtaUpdate(msg.version);
     }
     else if (msg.type == 'window-state') {
@@ -1695,6 +1699,18 @@ function handleOnPreview(config) {
 }
 
 window.addEventListener('contextmenu', e => e.preventDefault());
+
+function showAboutModal() {
+    const ver = window.octosVersion ? `v${window.octosVersion}` : '';
+    modalDialog(
+        `Octos ${ver}`.trim(),
+        'HTML dynamic desktop engine for Windows. Click OK to check for updates.'
+    );
+    modalListener = (ok) => {
+        if (ok && window.octosVersion)
+            checkForOtaUpdate(window.octosVersion);
+    };
+}
 
 // OTA AUTO-UPDATE CHECK
 const OTA_REPO = 'thesatyamjain/octos';
