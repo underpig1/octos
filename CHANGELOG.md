@@ -33,6 +33,7 @@
 - Improved tray UX: left-click opens Octos, right-click opens menu with bold **Open**, version tooltip (`Octos v<version>`), **Reload wallpapers**, **Open mods folder**, and **Check for updates**.
 - Added native tray checkbox toggles for **Pause wallpaper** and a **Preferences** submenu (**Run on startup**, **Disable mouse input**, **Allow notifications**).
 - Styled `.checkbox-input` checkboxes as animated pill toggle switches in `assets/app/styles.css`.
+- Fixed Settings scrollbar position (moved `max-width: 640px` to `.settings-main > *` so `#settings-scrollbox` spans full width) and cleaned up `hr` (`width: 100%`, hairline border).
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.

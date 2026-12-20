@@ -788,13 +788,18 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 
 #settings-scrollbox {
     display: block;
+    max-width: none;
+    width: 100%;
 }
 
 .settings-main {
-    max-width: 640px;
     width: 100%;
     padding: 16px 24px 32px;
     overflow-x: hidden;
+}
+
+.settings-main > * {
+    max-width: 640px;
 }
 
 .settings-section {
@@ -838,8 +843,9 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 }
 
 hr {
-    border-color: var(--shadow-panel);
-    width: 125%;
+    border: none;
+    border-top: 1px solid var(--surface-border);
+    width: 100%;
 }
 
 .develop-metadata>.subheader {
