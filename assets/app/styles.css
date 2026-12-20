@@ -462,7 +462,7 @@ html.js .tab-content {
     transition: transform var(--transition-speed), opacity var(--transition-speed);
 }
 
-.tab-content.active {
+html.js .tab-content.active {
     opacity: 1;
     transform: translateY(0);
     pointer-events: inherit;
@@ -1499,8 +1499,8 @@ html.js #explore-empty {
     width: 200px;
 }
 
-#modules-tab:has(#modules-scrollbox:empty) #modules-empty,
-#explore-tab:has(#explore-scrollbox:empty) #explore-empty {
+html.js #modules-tab:has(#modules-scrollbox:empty) #modules-empty,
+html.js #explore-tab:has(#explore-scrollbox:empty) #explore-empty {
     display: block;
     opacity: 0.5;
 }
@@ -1562,7 +1562,7 @@ html.js .search {
     pointer-events: none;
 }
 
-.search.active {
+html.js .search.active {
     opacity: 1;
     transform: none;
     pointer-events: all;
