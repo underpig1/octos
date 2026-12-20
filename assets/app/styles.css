@@ -873,53 +873,69 @@ label>p {
 }
 
 .checkbox-input {
-    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 24px;
+    margin-bottom: 4px;
+    cursor: pointer;
 }
 
 .checkbox-input>p {
-    margin-left: 12px;
+    float: none;
+    margin: 0;
     width: auto;
+    order: 2;
 }
 
-.checkbox-input>input::after {
-    display: block;
+.checkbox-input>input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
     position: relative;
-    content: "";
-    width: 16px;
-    height: 16px;
-    top: -2px;
-    left: -2px;
-    border-radius: 2px;
+    float: none;
+    flex-shrink: 0;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border-radius: 999px;
     border: 1px solid var(--button-border-color);
-    background-color: var(--button-color);
-    box-shadow: 0 2px 2px var(--shadow-soft);
+    background-color: var(--surface-control);
+    cursor: pointer;
+    order: 1;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.checkbox-input>input[type="checkbox"]::after {
+    display: block;
+    position: absolute;
+    content: "";
+    width: 14px;
+    height: 14px;
+    top: 2px;
+    left: 2px;
+    border-radius: 999px;
+    border: none;
+    background-color: var(--text-primary);
+    box-shadow: 0 1px 2px var(--shadow-soft);
+    transform: translateX(0);
+    transition: transform 0.16s ease;
+}
+
+.checkbox-input:hover>input[type="checkbox"] {
+    border-color: var(--text-muted);
+}
+
+.checkbox-input>input[type="checkbox"]:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+.checkbox-input>input[type="checkbox"]:checked::after {
+    transform: translateX(16px);
 }
 
 .checkbox-input>.checkmark {
-    position: relative;
-    display: block;
-    margin-left: 4px;
-    margin-top: 4px;
-    width: 11px;
-    height: 11px;
-    border-radius: 1px;
-    background-image: url("img/white-checkmark.png");
-    background-position: center center;
-    background-size: contain;
-    background-repeat: no-repeat;
-    opacity: 0;
-}
-
-.checkbox-input:hover>.checkmark {
-    opacity: 0.2;
-}
-
-.checkbox-input:has(input[type="checkbox"]:checked)>.checkmark {
-    opacity: 1;
-}
-
-.checkbox-input:hover:has(input[type="checkbox"]:checked)>.checkmark {
-    opacity: 0.6;
+    display: none;
 }
 
 .settings-description {
