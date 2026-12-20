@@ -173,6 +173,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             else if (wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED)
             {
                 OnMainWindowRestore();
+                DispatchJson(wParam == SIZE_MAXIMIZED
+                                 ? L"{\"type\":\"window-state\",\"maximized\":true}"
+                                 : L"{\"type\":\"window-state\",\"maximized\":false}");
             }
         }
         HandleResize(hwnd, lParam);

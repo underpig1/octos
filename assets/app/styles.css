@@ -238,6 +238,38 @@ body {
     filter: brightness(2);
 }
 
+#win-maximize.maximized>img {
+    display: none;
+}
+
+#win-maximize.maximized::before,
+#win-maximize.maximized::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--text-primary);
+    border-radius: 1px;
+    box-sizing: border-box;
+}
+
+#win-maximize.maximized {
+    position: relative;
+}
+
+#win-maximize.maximized::before {
+    transform: translate(1px, -1px);
+}
+
+#win-maximize.maximized::after {
+    transform: translate(-1px, 1px);
+    background-color: var(--body-color);
+}
+
+#win-maximize.maximized:hover::after {
+    background-color: var(--light-body-color);
+}
+
 .scrollbox {
     flex: 1 1 auto;
     min-width: 0;

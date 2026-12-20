@@ -113,6 +113,13 @@ window.chrome.webview.addEventListener('message', (e) => {
     else if (msg.type == 'app-version') {
         checkForOtaUpdate(msg.version);
     }
+    else if (msg.type == 'window-state') {
+        const btn = document.getElementById('win-maximize');
+        if (btn) {
+            btn.classList.toggle('maximized', !!msg.maximized);
+            btn.setAttribute('aria-label', msg.maximized ? 'Restore window' : 'Maximize window');
+        }
+    }
     else if (msg.type == 'downloaded-wallpaper')
         onWallpaperDownloaded(msg.id);
     else if (msg.type == 'installed-wallpaper')

@@ -199,10 +199,10 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                 MinimizeMainWindow();
             else if (type == "maximize")
             {
-                if (IsZoomed(hwnd))
-                    ShowWindow(hwnd, SW_RESTORE);
-                else
-                    ShowWindow(hwnd, SW_MAXIMIZE);
+                bool willMaximize = !IsZoomed(hwnd);
+                ShowWindow(hwnd, willMaximize ? SW_MAXIMIZE : SW_RESTORE);
+                json res = {{"type", "window-state"}, {"maximized", willMaximize}};
+                DispatchJson(to_wstring(res.dump()));
             }
             else if (type == "close")
                 ReleaseMainWindow();
