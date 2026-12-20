@@ -75,7 +75,6 @@ void InitializeWebViewEnvironment()
                                L"--disable-web-resources "
                                L"--password-store=basic "
                                L"--use-mock-keychain "
-                               L"--allow-file-access-from-files "
                                L"--disable-breakpad "
                                //    L"--disable-web-security " // remove cross-origin restrictions, in future deployments i'll switch to SetVirtualHostNameToFolderMapping (did)
                                L"--disable-component-update ";

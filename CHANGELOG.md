@@ -22,6 +22,9 @@
 - Ran `npm audit fix --package-lock-only` (15 → 4 devDependency vulnerabilities; 0 critical).
 - Restored `img/white-arrow-down.png`, `img/white-checkmark.png`, and `white-space` properties corrupted during CSS tokenization.
 - Removed duplicate `padding: 0` override on `button` (keeping `#set-wallpaper` split-button flush) and added hover transition in `assets/app/styles.css`.
+- Removed `--allow-file-access-from-files` from `WebView.cpp` (wallpapers already use `https://local.octos/`).
+- Added 512 MB total archive extraction cap in `ExtractZip` (`Storage.cpp`).
+- Pointed `release.yml` `body_path` to `./CHANGELOG.md` and copied (instead of moved) `OctosSetup.exe` so both versioned and `README.md` unversioned links work.
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.

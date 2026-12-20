@@ -202,6 +202,9 @@ bool ExtractZip(const std::wstring &zipPath, const std::wstring &destFolder)
     }
     mz_uint numFiles = mz_zip_reader_get_num_files(&zipArchive);
     fs::create_directories(destFolder);
+    constexpr mz_uint64 kMaxEntryBytes = 256ULL * 1024ULL * 1024ULL;
+    constexpr mz_uint64 kMaxArchiveBytes = 512ULL * 1024ULL * 1024ULL;
+    mz_uint64 totalExtracted = 0;
     for (mz_uint i = 0; i < numFiles; ++i)
     {
         mz_zip_archive_file_stat fileStat;
@@ -217,9 +220,13 @@ bool ExtractZip(const std::wstring &zipPath, const std::wstring &destFolder)
         if (normStr.size() < destStr.size() || normStr.compare(0, destStr.size(), destStr) != 0)
             continue;
         fs::create_directories(outPath.parent_path());
-        constexpr mz_uint64 kMaxEntryBytes = 256ULL * 1024ULL * 1024ULL;
-        if (fileStat.m_uncomp_size > kMaxEntryBytes)
-            continue;
+        if (fileStat.m_uncomp_size > kMaxEntryBytes ||
+            fileStat.m_uncomp_size > kMaxArchiveBytes - totalExtracted)
+        {
+            mz_zip_reader_end(&zipArchive);
+            return false;
+        }
+        totalExtracted += fileStat.m_uncomp_size;
         size_t uncompressedSize = static_cast<size_t>(fileStat.m_uncomp_size);
         if (uncompressedSize == 0)
         {
