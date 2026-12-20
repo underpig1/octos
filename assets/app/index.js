@@ -152,7 +152,7 @@ window.chrome.webview.addEventListener('message', (e) => {
 function handleRecieveModData(msg) {
     if (!msg.data) return;
     const modData = msg.data
-        .filter(x => x.hasOwnProperty('folderPath')).sort((a, b) => a.name - b.name)
+        .filter(x => x.hasOwnProperty('folderPath')).sort((a, b) => (a.name || '').localeCompare(b.name || ''))
         .reduce((acc, curr) => {
             acc[curr.folderPath] = curr;
             return acc;
@@ -1291,6 +1291,7 @@ function populateExplore() {
             const exploreScrollbox = document.getElementById("explore-scrollbox");
             exploreScrollbox.innerHTML = "";
             (async () => {
+                data.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
                 for (var i = 0, p = Promise.resolve(); i < data.length; i++) {
                     const modData = data[i];
                     const name = modData.name;
