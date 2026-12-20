@@ -12,6 +12,7 @@
 - Replaced manual JSON string building in `IterateWallpapersAsJsonString` and `RaiseErrorBox` with `nlohmann::json`.
 - Removed `[UninstallDelete]` from `OctosSetup.iss` so uninstalling preserves `{localappdata}\Octos`.
 - Updated `.gitignore` to exclude `.env*` and `*.log`.
+- Hardened GitHub Actions workflows with explicit `permissions`, `concurrency`, `actions/checkout@v4`, `setup-node@v4`, `npm ci`, tag-gated `npm publish`, manual `upload-artifact@v4`, and `generate_release_notes: true`.
 
 ### Fixed
 - Path traversal / zip-slip separator check and 256 MB entry-size cap in `ExtractZip`.
