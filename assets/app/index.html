@@ -83,23 +83,23 @@
         <div class="topbar" id="topbar">
             <h3 class="subheader" id="title">Library</h3>
             <div class="search">
-                <input type="text" id="search" placeholder="Search..." oninput="onSearch(this)" />
-                <span class="search-clear" style="display: none;" onclick="var input = this.previousElementSibling; input.value = ''; input.focus(); onSearch(input)">&#10005;</span>
+                <input type="text" id="search" aria-label="Search mods" placeholder="Search..." oninput="onSearch(this)" />
+                <span class="search-clear" role="button" tabindex="0" aria-label="Clear search" style="display: none;" onclick="var input = this.previousElementSibling; input.value = ''; input.focus(); onSearch(input)">&#10005;</span>
             </div>
             <div class="win-contain">
-                <div class="win" onclick="minimize()"><img src="img/minimize.png"></div>
-                <div class="win" onclick="maximize()"><img src="img/fullscreen.png"></div>
-                <div class="win" onclick="exit()"><img src="img/exit.png"></div>
+                <div class="win" role="button" tabindex="0" aria-label="Minimize window" onclick="minimize()"><img src="img/minimize.png" alt="Minimize"></div>
+                <div class="win" role="button" tabindex="0" aria-label="Maximize window" onclick="maximize()"><img src="img/fullscreen.png" alt="Maximize"></div>
+                <div class="win" role="button" tabindex="0" aria-label="Close window" onclick="exit()"><img src="img/exit.png" alt="Close"></div>
             </div>
         </div>
         <div class="nav">
             <div class="nav-highlight">
                 <span class="nav-accent"></span>
             </div>
-            <div class="nav-item" id="explore" onclick="setContent(this)"><img src="img/explore.png" title="Explore mods"></div>
-            <div class="nav-item" id="modules" onclick="setContent(this)"><img src="img/modules.png" title="Installed mods"></div>
+            <div class="nav-item" id="explore" role="button" tabindex="0" aria-label="Explore mods" onclick="setContent(this)"><img src="img/explore.png" alt="Explore" title="Explore mods"></div>
+            <div class="nav-item" id="modules" role="button" tabindex="0" aria-label="Installed mods" onclick="setContent(this)"><img src="img/modules.png" alt="Library" title="Installed mods"></div>
             <!-- <div class="nav-item" id="develop" onclick="setContent(this)"><img src="img/run-and-debug-fill.png" title="Developer menu"></div> -->
-            <div class="nav-item" id="settings" onclick="setContent(this)"><img src="img/settings.png" title="Preferences"></div>
+            <div class="nav-item" id="settings" role="button" tabindex="0" aria-label="Preferences" onclick="setContent(this)"><img src="img/settings.png" alt="Settings" title="Preferences"></div>
         </div>
         <div class="content">
             <div class="tab-content" id="explore-tab">
@@ -245,7 +245,7 @@
                                 <p>Disable mouse input</p>
                                 <span class="checkmark"></span>
                             </label>
-                            <p class="settings-description">Prevent installed mods from recieving mouse events.</p>
+                            <p class="settings-description">Prevent installed mods from receiving mouse events.</p>
                             <label class="checkbox-input">
                                 <input class="settings-input" id="enableSandboxing" type="checkbox" checked onchange="updateAppOptions(this)" requires-restart>
                                 <p>Enable sandboxing</p>

@@ -70,7 +70,7 @@ body {
     grid-row: 2 / 3;
     flex-direction: column;
     align-items: center;
-    justify-content: baseline;
+    justify-content: flex-start;
 }
 
 .content {
@@ -1516,4 +1516,26 @@ input[type="range"]:focus {
     line-height: 30px;
     cursor: pointer;
     font-size: 10pt;
+}
+
+.search:focus-within,
+button:focus-visible,
+.nav-item:focus-visible,
+.win:focus-visible,
+.search-clear:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
