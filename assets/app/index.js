@@ -1075,6 +1075,16 @@ function sendWallpaperAllOptions(monitorId) {
     }
 }
 
+// KEYBOARD ACTIVATION FOR CUSTOM ROLE=BUTTON CONTROLS
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target;
+    if (el && el.getAttribute && el.getAttribute('role') === 'button') {
+        e.preventDefault();
+        el.click();
+    }
+});
+
 // MODAL
 function handleModalClickOut(e) {
     if (e.target.id == 'modal-container') {

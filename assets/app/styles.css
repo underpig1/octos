@@ -13,6 +13,9 @@
 
     --body-color: #1a1a1a;
     --light-body-color: #2d2d2d;
+    --text-primary: #f2f2f2;
+    --text-secondary: #b8b8c0;
+    --surface-border: rgba(255, 255, 255, 0.08);
     --checkmark-color: var(--accent);
     --nav-accent-color: var(--accent);
     --button-color: #212121;
@@ -27,7 +30,9 @@ body {
     width: 100%;
     height: 100%;
     margin: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text-primary);
+    caret-color: var(--accent);
+    font-family: 'Segoe UI Variable', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     -webkit-font-smoothing: antialiased;
     user-select: none;
     overflow: hidden;
@@ -175,7 +180,11 @@ body {
 }
 
 .win:hover {
-    background-color: #2d2d2dff;
+    background-color: var(--light-body-color);
+}
+
+.win[aria-label="Close window"]:hover {
+    background-color: #c42b1c;
 }
 
 .win>img {
@@ -216,14 +225,19 @@ body {
     /* position: relative; */
     width: 100%;
     height: 100%;
-    border-radius: 3px;
-    background-color: #2d2d2dff;
-    box-shadow: 0 1px 10px #00000055;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: var(--light-body-color);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
     cursor: pointer;
     background-size: cover;
     background-position: center center;
-    transition: transform 0.1s ease;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
     transform-style: preserve-3d;
+}
+
+.card-content:hover {
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.44);
 }
 
 .card.loading>.card-content {
@@ -264,13 +278,13 @@ body {
     display: flex;
     width: 100%;
     bottom: 0;
-    height: 36px;
-    align-items: center;
+    height: 44px;
+    align-items: flex-end;
     justify-content: space-between;
-    padding: 0 15px;
-    background-color: #000000aa;
+    gap: 8px;
+    padding: 0 12px 9px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
     font-size: 13px;
-    border-radius: 0 0 2px 2px;
 }
 
 .card-title,
@@ -289,8 +303,13 @@ body {
     color: #ffffffc2;
 }
 
+::selection {
+    background-color: var(--accent);
+    color: var(--text-primary);
+}
+
 ::-webkit-scrollbar {
-    width: 5px;
+    width: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -298,8 +317,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: #2d2d2dff;
+    background-color: #3a3a3e;
     border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #525258;
 }
 
 .scroll-shadow {
@@ -338,7 +361,8 @@ body {
 }
 
 .card.focused .card-content {
-    outline: 1.01px solid var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 
 .indicator-container {
@@ -350,7 +374,6 @@ body {
     top: 10px;
     right: 10px;
     align-items: flex-end;
-    ;
 }
 
 .monitor-indicator {
@@ -670,14 +693,22 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
     align-items: center;
     justify-content: center;
     background: transparent;
-    border: 1px solid #b0b0b0ff;
+    border: 1px dashed var(--button-border-color);
     box-shadow: none;
     text-align: center;
-    line-height: calc(var(--card-width)/248*150);
+    padding: 12px;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.upload-card .card-content:hover {
+    border-color: var(--accent);
+    background-color: rgba(255, 255, 255, 0.03);
+    box-shadow: none;
 }
 
 .upload-card p {
-    color: #b0b0b0ff;
+    color: var(--text-secondary);
+    font-size: 13px;
     margin: 0;
 }
 
@@ -699,10 +730,9 @@ button:not(.inactive):not(:has(.monitor-arrow:hover)):hover {
 }
 
 .settings-main {
-    padding: 0 20px;
-    padding-top: 15px;
-    width: 98%;
-    padding-right: calc(98% - 500px);
+    max-width: 640px;
+    width: 100%;
+    padding: 16px 24px 32px;
     overflow-x: hidden;
 }
 
