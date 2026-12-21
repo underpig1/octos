@@ -16,6 +16,8 @@ WizardSmallImageFile=./img/small-wizard.bmp
 DisableDirPage=false
 OutputDir=build
 DisableProgramGroupPage=yes
+CloseApplications=yes
+RestartApplications=yes
 ; LicenseFile=LICENSE
 
 [Files]
@@ -38,10 +40,10 @@ Name: startmenuicon; Description: "Create a Start Menu shortcut"; GroupDescripti
 Name: envPath; Description: "Add Octos to PATH"; GroupDescription: "Add the 'octos' toolset to PATH?"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{localappdata}\Octos"
+Type: files; Name: "{localappdata}\Octos\preferences.json"
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Octos"; ValueData: """{app}\Octos.exe"""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Octos"; ValueData: """{app}\Octos.exe"" --startup"; Flags: uninsdeletevalue
 
 [Code]
 const EnvironmentKey = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
@@ -93,6 +95,15 @@ begin
         Log(Format('The [%s] removed from PATH: [%s]', [Path, Paths]))
     else
         Log(Format('Error while removing the [%s] from PATH: [%s]', [Path, Paths]));
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+    ResultCode: Integer;
+begin
+    Exec('taskkill.exe', '/F /T /IM Octos.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Sleep(300);
+    Result := '';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
