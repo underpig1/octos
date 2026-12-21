@@ -36,7 +36,7 @@ Download from the Microsoft Store:
 
 Or download the latest .EXE installer from the releases page:
 
-[**OctosSetup.exe**](https://github.com/underpig1/octos/releases/latest/download/OctosSetup.exe)
+[**Latest release**](https://github.com/underpig1/octos/releases/latest)
 
 ## Features
 |||
