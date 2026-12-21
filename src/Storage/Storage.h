@@ -23,6 +23,7 @@ struct ConfigParams
 
 std::wstring ResolvePath(std::wstring relativePath, bool includeFileScheme = false);
 bool InstallWallpaper(const std::wstring &inputPath);
+std::vector<ConfigParams> IterateWallpapersDir();
 std::wstring IterateWallpapersAsJsonString();
 bool SelectAndInstallWallpaper();
 std::wstring to_wstring(const std::string &utf8str);

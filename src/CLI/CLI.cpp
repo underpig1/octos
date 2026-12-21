@@ -151,7 +151,11 @@ void ParseCommandLineArgs(LPWSTR args)
     int argc;
     LPWSTR *argv = CommandLineToArgvW(args, &argc);
     if (argv == nullptr || argc == 1)
+    {
+        if (argv)
+            LocalFree(argv);
         return;
+    }
     const std::wstring subcommand = argv[1];
     wprintf(L"sub command is %ws\n", subcommand.c_str());
     if (subcommand == L"run")
@@ -185,6 +189,7 @@ void ParseCommandLineArgs(LPWSTR args)
         if (!fs::exists(folderPath))
         {
             MessageBox(app_hwnd, (L"Provided folderPath " + folderPath + L" does not exist! Try specifying the path to a valid mod folder. Ex. octos run path/to/mod").c_str(), L"[Octos CLI] Run failed", MB_OK | MB_ICONERROR | MB_TOPMOST);
+            LocalFree(argv);
             return;
         }
         else if (!fs::is_directory(folderPath))
@@ -218,6 +223,7 @@ void ParseCommandLineArgs(LPWSTR args)
             else
             {
                 MessageBox(app_hwnd, (L"Failed to create new mod at " + folderPath).c_str(), L"[Octos CLI] New failed", MB_OK | MB_ICONERROR | MB_TOPMOST);
+                LocalFree(argv);
                 return;
             }
         }

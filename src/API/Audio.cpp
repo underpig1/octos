@@ -22,12 +22,31 @@ std::mutex subscriptionsMutex;
 std::atomic<bool> capturing{false};
 std::thread captureThread;
 
-std::vector<float> ConvertPCM16ToFloat(const BYTE *data, UINT32 numFrames, int numChannels)
+std::vector<float> ConvertAudioToFloat(const BYTE *data, UINT32 numFrames, const WAVEFORMATEX *fmt, bool silent)
 {
-    std::vector<float> result(numFrames * numChannels);
-    const int16_t *samples = reinterpret_cast<const int16_t *>(data);
-    for (UINT32 i = 0; i < numFrames * numChannels; i++)
-        result[i] = samples[i] / 32768.0f;
+    size_t count = static_cast<size_t>(numFrames) * fmt->nChannels;
+    if (silent || !data)
+        return std::vector<float>(count, 0.0f);
+
+    bool isFloat = fmt->wFormatTag == WAVE_FORMAT_IEEE_FLOAT;
+    if (!isFloat && fmt->wFormatTag == WAVE_FORMAT_EXTENSIBLE && fmt->cbSize >= 22)
+    {
+        auto *ext = reinterpret_cast<const WAVEFORMATEXTENSIBLE *>(fmt);
+        isFloat = IsEqualGUID(ext->SubFormat, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT);
+    }
+
+    std::vector<float> result(count, 0.0f);
+    if (isFloat && fmt->wBitsPerSample == 32)
+    {
+        const float *samples = reinterpret_cast<const float *>(data);
+        result.assign(samples, samples + count);
+    }
+    else if (fmt->wBitsPerSample == 16)
+    {
+        const int16_t *samples = reinterpret_cast<const int16_t *>(data);
+        for (size_t i = 0; i < count; i++)
+            result[i] = samples[i] / 32768.0f;
+    }
     return result;
 }
 
@@ -140,7 +159,8 @@ void CaptureAudioLoop()
         if (FAILED(hr))
             break;
 
-        std::vector<float> normalizedSamples = ConvertPCM16ToFloat(data, numFramesAvailable, waveFormat->nChannels);
+        std::vector<float> normalizedSamples = ConvertAudioToFloat(
+            data, numFramesAvailable, waveFormat, (flags & AUDCLNT_BUFFERFLAGS_SILENT) != 0);
 
         auto now = std::chrono::steady_clock::now();
         auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSendTime).count();
@@ -196,13 +216,12 @@ void AddAudioSubscription(HWND hwnd, json msg)
 
 void RemoveAudioSubscription(HWND hwnd)
 {
-    if (audioSubscriptions.contains(hwnd))
+    bool stopCapture = false;
     {
         std::lock_guard<std::mutex> lock(subscriptionsMutex);
         audioSubscriptions.erase(hwnd);
+        stopCapture = audioSubscriptions.empty();
     }
-    if (audioSubscriptions.empty())
-    {
+    if (stopCapture)
         capturing = false;
-    }
 }

@@ -1,6 +1,13 @@
 #include <nlohmann/json.hpp>
 #include <thread>
+#include <mutex>
 #include <chrono>
+#include <fstream>
+#include <cctype>
+#include <urlmon.h>
+#include <wincrypt.h>
+#pragma comment(lib, "urlmon.lib")
+#pragma comment(lib, "advapi32.lib")
 
 #include "Bridge.h"
 #include "../main.h"
@@ -13,6 +20,91 @@
 using json = nlohmann::json;
 
 auto lastNotif = std::chrono::steady_clock::now() - std::chrono::seconds(10);
+std::mutex lastNotifMutex;
+
+static bool IsHttpUrl(const std::string &url)
+{
+    return url.rfind("http://", 0) == 0 || url.rfind("https://", 0) == 0;
+}
+
+static bool IsValidUpdateUrl(const std::string &url)
+{
+    return url.rfind("https://github.com/", 0) == 0 ||
+           url.rfind("https://objects.githubusercontent.com/", 0) == 0;
+}
+
+static bool ConstantTimeEquals(const std::string &a, const std::string &b)
+{
+    if (a.size() != b.size())
+        return false;
+    unsigned char diff = 0;
+    for (size_t i = 0; i < a.size(); ++i)
+        diff |= static_cast<unsigned char>(a[i] ^ b[i]);
+    return diff == 0;
+}
+
+static bool VerifyFileSha256(const fs::path &path, const std::string &expectedHex)
+{
+    if (expectedHex.size() != 64)
+        return false;
+    std::string normExpected;
+    normExpected.reserve(64);
+    for (char c : expectedHex)
+    {
+        if (!std::isxdigit(static_cast<unsigned char>(c)))
+            return false;
+        normExpected.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+    }
+
+    HCRYPTPROV hProv = 0;
+    HCRYPTHASH hHash = 0;
+    if (!CryptAcquireContextW(&hProv, nullptr, nullptr, PROV_RSA_AES, CRYPT_VERIFYCONTEXT))
+        return false;
+    if (!CryptCreateHash(hProv, CALG_SHA_256, 0, 0, &hHash))
+    {
+        CryptReleaseContext(hProv, 0);
+        return false;
+    }
+
+    std::ifstream file(path, std::ios::binary);
+    if (!file)
+    {
+        CryptDestroyHash(hHash);
+        CryptReleaseContext(hProv, 0);
+        return false;
+    }
+
+    char buf[16384];
+    bool ok = true;
+    while (file.read(buf, sizeof(buf)) || file.gcount() > 0)
+    {
+        if (!CryptHashData(hHash, reinterpret_cast<const BYTE *>(buf), static_cast<DWORD>(file.gcount()), 0))
+        {
+            ok = false;
+            break;
+        }
+    }
+
+    BYTE hash[32] = {};
+    DWORD hashLen = sizeof(hash);
+    if (ok)
+        ok = CryptGetHashParam(hHash, HP_HASHVAL, hash, &hashLen, 0) != FALSE && hashLen == 32;
+
+    CryptDestroyHash(hHash);
+    CryptReleaseContext(hProv, 0);
+    if (!ok)
+        return false;
+
+    static const char *hexChars = "0123456789abcdef";
+    std::string actualHex;
+    actualHex.reserve(64);
+    for (BYTE b : hash)
+    {
+        actualHex.push_back(hexChars[(b >> 4) & 0x0F]);
+        actualHex.push_back(hexChars[b & 0x0F]);
+    }
+    return ConstantTimeEquals(actualHex, normExpected);
+}
 
 void DispatchToHwnd(HWND hwnd, std::wstring message)
 {
@@ -43,11 +135,11 @@ void DispatchByMonitorId(std::wstring message, std::wstring monitorId)
 
 void RaiseErrorBox(std::wstring title, std::wstring caption)
 {
-    std::wstring message =
-        L"{\"type\":\"error-box\",\"title\":\"" + title +
-        L"\",\"caption\":\"" + caption +
-        L"\"}";
-    DispatchJson(message);
+    json message = {
+        {"type", "error-box"},
+        {"title", to_string(title)},
+        {"caption", to_string(caption)}};
+    DispatchJson(to_wstring(message.dump()));
 }
 
 void DispatchNavigateAllWallpapers(std::wstring id)
@@ -73,7 +165,8 @@ void DispatchMonitorData()
 
 void DispatchVisibility()
 {
-    std::wstring visibility = IsWindowVisible(ms[0].hwnd) ? L"true" : L"false";
+    bool isVis = !ms.empty() && IsWindowVisible(ms[0].hwnd);
+    std::wstring visibility = isVis ? L"true" : L"false";
     std::wstring message = L"{\"type\":\"visibility\",\"value\":" + visibility + L"}";
     DispatchJson(message);
 }
@@ -106,18 +199,18 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                 MinimizeMainWindow();
             else if (type == "maximize")
             {
-                if (IsZoomed(hwnd))
-                    ShowWindow(hwnd, SW_RESTORE);
-                else
-                    ShowWindow(hwnd, SW_MAXIMIZE);
+                bool willMaximize = !IsZoomed(hwnd);
+                ShowWindow(hwnd, willMaximize ? SW_MAXIMIZE : SW_RESTORE);
+                json res = {{"type", "window-state"}, {"maximized", willMaximize}};
+                DispatchJson(to_wstring(res.dump()));
             }
             else if (type == "close")
                 ReleaseMainWindow();
             else if (type == "open-external-link")
             {
                 std::string url = j.value("url", "");
-                if (!url.empty())
-                    ShellExecute(NULL, L"open", to_wstring(url).c_str(), NULL, NULL, SW_SHOWNORMAL);
+                if (IsHttpUrl(url))
+                    ShellExecuteW(NULL, L"open", to_wstring(url).c_str(), NULL, NULL, SW_SHOWNORMAL);
             }
             else if (type == "refresh")
             {
@@ -154,7 +247,7 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                                     // message = L"{\"type\":\"error-box\",\"title\":\"Successfully installed\",\"caption\":\"Your new wallpaper is ready.\"}";
                                     // PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(message));
                                 }
-                                else if (result != NULL)
+                                else
                 {
                     std::wstring message = L"{\"type\":\"error-box\",\"title\":\"Installation failed\",\"caption\":\"Please try again.\"}";
                     PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(message));
@@ -183,7 +276,9 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                         p = ResolvePath(to_wstring(path));
                     else
                         p = to_wstring(path);
-                    ShellExecuteW(NULL, L"open", p.c_str(), NULL, NULL, SW_SHOWDEFAULT);
+                    std::error_code ec;
+                    if (fs::is_directory(p, ec))
+                        ShellExecuteW(NULL, L"open", p.c_str(), NULL, NULL, SW_SHOWDEFAULT);
                 }
             }
             else if (type == "open-wallpaper-folder")
@@ -241,10 +336,15 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                                 {"url", url},
                                 {"id", id}};
                             
-                            auto now = std::chrono::steady_clock::now();
-                            if (now - lastNotif >= std::chrono::seconds(5))
-                                ShowTrayNotification(L"Mod successfully installed!", L"Go to your library tab to view it and set it as your wallpaper.");
-                            lastNotif = now;
+                            {
+                                std::lock_guard<std::mutex> lock(lastNotifMutex);
+                                auto now = std::chrono::steady_clock::now();
+                                if (now - lastNotif >= std::chrono::seconds(5))
+                                {
+                                    ShowTrayNotification(L"Mod successfully installed!", L"Go to your library tab to view it and set it as your wallpaper.");
+                                    lastNotif = now;
+                                }
+                            }
 
                             std::wstring message = to_wstring(sendJson.dump());
                             PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(message));
@@ -263,6 +363,62 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                 {
                     std::string monitorId = j["monitor-id"];
                     DispatchByMonitorId(to_wstring(j["data"].dump()), to_wstring(monitorId));
+                }
+            }
+            else if (type == "request-version")
+            {
+                json res = {
+                    {"type", "app-version"},
+                    {"version", OCTOS_VERSION}};
+                DispatchJson(to_wstring(res.dump()));
+            }
+            else if (type == "install-update")
+            {
+                if (j.contains("url") && j["url"].is_string() &&
+                    j.contains("sha256") && j["sha256"].is_string())
+                {
+                    const std::string url = j["url"];
+                    const std::string sha256 = j["sha256"];
+                    if (!IsValidUpdateUrl(url) || sha256.size() != 64)
+                    {
+                        RaiseErrorBox(L"Update rejected", L"Invalid update URL or checksum.");
+                        return;
+                    }
+                    std::wstring wurl = to_wstring(url);
+                    std::wstring cleanUrl = wurl.substr(0, wurl.find_first_of(L"?#"));
+                    fs::path filename = fs::path(cleanUrl).filename();
+                    std::wstring fname = filename.wstring();
+                    if (filename.extension() != L".exe" || fname.rfind(L"OctosSetup", 0) != 0)
+                    {
+                        RaiseErrorBox(L"Update rejected", L"Unexpected installer filename.");
+                        return;
+                    }
+                    std::thread([wurl, filename, sha256]()
+                    {
+                        wchar_t tempPath[MAX_PATH];
+                        DWORD len = GetTempPathW(MAX_PATH, tempPath);
+                        if (len == 0 || len >= MAX_PATH)
+                        {
+                            PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(L"{\"type\":\"error-box\",\"title\":\"Update failed\",\"caption\":\"Could not access temp directory.\"}"));
+                            return;
+                        }
+                        fs::path dest = fs::path(tempPath) / filename;
+                        HRESULT hr = URLDownloadToFileW(nullptr, wurl.c_str(), dest.c_str(), 0, nullptr);
+                        if (FAILED(hr) || !fs::exists(dest))
+                        {
+                            PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(L"{\"type\":\"error-box\",\"title\":\"Update failed\",\"caption\":\"Download failed. Please try again.\"}"));
+                            return;
+                        }
+                        if (!VerifyFileSha256(dest, sha256))
+                        {
+                            std::error_code ec;
+                            fs::remove(dest, ec);
+                            PostMessage(app_hwnd, WM_USER + 5, 0, (LPARAM) new std::wstring(L"{\"type\":\"error-box\",\"title\":\"Update aborted\",\"caption\":\"Installer checksum mismatch.\"}"));
+                            return;
+                        }
+                        ShellExecuteW(NULL, L"open", dest.c_str(), L"/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS", NULL, SW_SHOWNORMAL);
+                        PostMessage(app_hwnd, WM_CLOSEAPP, 0, 0);
+                    }).detach();
                 }
             }
             else if (type == "restart")
@@ -314,7 +470,7 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                 {
                     std::string monitorId = j["monitor-id"];
                     MonitorWindow *mw = FindMonitorWindowById(to_wstring(monitorId));
-                    if (IsWindow(mw->hwnd))
+                    if (mw && IsWindow(mw->hwnd))
                         OpenDevTools(mw->hwnd);
                 }
             }
@@ -324,7 +480,7 @@ void HandleWebMessage(std::wstring msg, HWND hwnd)
                 {
                     std::string monitorId = j["monitor-id"];
                     MonitorWindow *mw = FindMonitorWindowById(to_wstring(monitorId));
-                    if (IsWindow(mw->hwnd))
+                    if (mw && IsWindow(mw->hwnd))
                         HandleJsExec(j, mw->hwnd);
                 }
             }

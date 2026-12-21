@@ -75,11 +75,10 @@ void InitializeWebViewEnvironment()
                                L"--disable-web-resources "
                                L"--password-store=basic "
                                L"--use-mock-keychain "
-                               L"--allow-file-access-from-files "
                                L"--disable-breakpad "
                                //    L"--disable-web-security " // remove cross-origin restrictions, in future deployments i'll switch to SetVirtualHostNameToFolderMapping (did)
                                L"--disable-component-update ";
-    if (enableSandox)
+    if (!enableSandox)
         browserArgs += L"--no-sandbox ";
     if (!enableGPU)
         browserArgs += L"--disable-gpu";
@@ -201,7 +200,8 @@ void OnWebViewControllerCreated(
                     // else
                     //     webview->OpenDevToolsWindow();
                     WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
-                    data->loaded = true;
+                    if (data)
+                        data->loaded = true;
                     return S_OK;
                 })
                 .Get(),
@@ -227,6 +227,8 @@ void OnWebViewControllerCreated(
 
 void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
 {
+    if (!g_webviewEnvironment)
+        return;
     // ShowWindow(hwnd, SW_SHOW);
     std::shared_ptr<wil::com_ptr<ICoreWebView2Controller>> controller = std::make_shared<wil::com_ptr<ICoreWebView2Controller>>();
     std::shared_ptr<wil::com_ptr<ICoreWebView2>> webview = std::make_shared<wil::com_ptr<ICoreWebView2>>();
@@ -236,7 +238,11 @@ void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
                                                            [hwnd, htmlPath, controller, webview](HRESULT result, ICoreWebView2Controller *ctrl) -> HRESULT
                                                            {
                                                                if (FAILED(result))
+                                                               {
+                                                                   if (hwnd == app_hwnd)
+                                                                       g_appHwndAttached = false;
                                                                    return result;
+                                                               }
 
                                                                *controller = ctrl;
                                                                (*controller)->get_CoreWebView2(webview->put());
@@ -244,11 +250,17 @@ void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
                                                                // initialize WebViewData
                                                                WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
                                                                if (!data)
+                                                               {
+                                                                   if (hwnd == app_hwnd)
+                                                                       g_appHwndAttached = false;
                                                                    return E_FAIL;
+                                                               }
                                                                data->controller = *controller;
                                                                data->webview = *webview;
+                                                               data->loaded = true;
 
                                                                OnWebViewControllerCreated(hwnd, htmlPath, *webview, *controller);
+                                                               InvalidateRect(hwnd, nullptr, TRUE);
 
                                                                return S_OK;
                                                            })
@@ -257,6 +269,8 @@ void AttachWebViewController(HWND hwnd, const std::wstring &htmlPath)
 
 void AttachWebViewCompositionController(HWND hwnd, const std::wstring &htmlPath)
 {
+    if (!g_webviewEnvironment)
+        return;
     wprintf(L"[WebViewAttach] Started attaching...\n");
     std::shared_ptr<wil::com_ptr<ICoreWebView2Controller>> controller = std::make_shared<wil::com_ptr<ICoreWebView2Controller>>();
     std::shared_ptr<wil::com_ptr<ICoreWebView2CompositionController>> compController = std::make_shared<wil::com_ptr<ICoreWebView2CompositionController>>();
@@ -278,10 +292,13 @@ void AttachWebViewCompositionController(HWND hwnd, const std::wstring &htmlPath)
                                                                                        //    (*controller)->put_IsVisible(TRUE);
 
                                                                                        // attach DC pipeline
-                                                                                       Microsoft::WRL::ComPtr<IDCompositionTarget> dcompTarget;
-                                                                                       Microsoft::WRL::ComPtr<IDCompositionVisual> dcompVisual;
-                                                                                       g_dcompDevice->CreateTargetForHwnd(hwnd, FALSE, &dcompTarget);
-                                                                                       g_dcompDevice->CreateVisual(&dcompVisual);
+                                                                                       if (!g_dcompDevice)
+    return E_FAIL;
+Microsoft::WRL::ComPtr<IDCompositionTarget> dcompTarget;
+Microsoft::WRL::ComPtr<IDCompositionVisual> dcompVisual;
+if (FAILED(g_dcompDevice->CreateTargetForHwnd(hwnd, FALSE, &dcompTarget)) ||
+    FAILED(g_dcompDevice->CreateVisual(&dcompVisual)))
+    return E_FAIL;
                                                                                        dcompTarget->SetRoot(dcompVisual.Get());
                                                                                        ctrl->put_RootVisualTarget(dcompVisual.Get());
 
@@ -321,7 +338,7 @@ void HandleResize(HWND hwnd, LPARAM lParam)
         int height = HIWORD(lParam);
         RECT bounds = {0, 0, width, height};
         data->controller->put_Bounds(bounds);
-        if (hwnd != app_hwnd)
+        if (hwnd != app_hwnd && g_dcompDevice)
             g_dcompDevice->Commit();
     }
 }
@@ -338,7 +355,8 @@ void NavigateWindow(HWND hwnd, std::wstring url)
         // data->controller->put_IsVisible(TRUE);
         // data->controller->put_Bounds(bounds);
         data->webview->Navigate(url.c_str());
-        g_dcompDevice->Commit();
+        if (g_dcompDevice)
+            g_dcompDevice->Commit();
     }
 }
 
@@ -376,7 +394,7 @@ void HandleDPIChange(HWND hwnd, LPARAM lParam)
         int height = prcNewWindow->bottom - prcNewWindow->top;
         RECT bounds = {0, 0, width, height};
         data->controller->put_Bounds(bounds);
-        if (hwnd != app_hwnd)
+        if (hwnd != app_hwnd && g_dcompDevice)
             g_dcompDevice->Commit();
     }
 }

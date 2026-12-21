@@ -20,3 +20,5 @@ vcpkg_installed
 x64/
 .vc
 Output
+.env*
+*.log

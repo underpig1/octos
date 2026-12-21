@@ -81,8 +81,13 @@ class Interface {
             const requestId = crypto.randomUUID?.() || Math.random().toString(36).slice(2);
             this._pendingRequests.set(requestId, { resolve, reject });
 
+            if (!window.chrome?.webview?.postMessage) {
+                this._pendingRequests.delete(requestId);
+                reject(new Error('[Octos] WebView2 bridge is unavailable.'));
+                return;
+            }
             try {
-                window.chrome?.webview?.postMessage({
+                window.chrome.webview.postMessage({
                     type: 'request',
                     requestType,
                     requestId,

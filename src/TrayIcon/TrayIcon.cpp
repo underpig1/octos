@@ -20,7 +20,8 @@ void InitializeTrayIcon()
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid.uCallbackMessage = WM_TRAYICON;
     nid.hIcon = g_hIcon;
-    wcscpy_s(nid.szTip, L"Octos");
+    std::wstring tip = L"Octos v" + to_wstring(OCTOS_VERSION);
+    wcscpy_s(nid.szTip, tip.c_str());
     Shell_NotifyIcon(NIM_ADD, &nid);
 }
 
@@ -37,30 +38,28 @@ void ShowTrayMenu()
     HMENU hMenu = CreatePopupMenu();
 
     AppendMenu(hMenu, MF_STRING, 1, L"Open");
+    SetMenuDefaultItem(hMenu, 1, FALSE);
 
     if (g_appHwndAttached)
         AppendMenu(hMenu, MF_STRING, 2, L"Minimize to tray");
 
     AppendMenu(hMenu, MF_SEPARATOR, 0, nullptr);
-    bool visible = IsWindowVisible(ms[0].hwnd);
-    AppendMenu(hMenu, MF_STRING, 3, visible ? L"Pause wallpaper" : L"Resume wallpaper");
+    bool visible = !ms.empty() && IsWindowVisible(ms[0].hwnd);
+    AppendMenu(hMenu, MF_STRING | (visible ? MF_UNCHECKED : MF_CHECKED), 3, L"Pause wallpaper");
+    AppendMenu(hMenu, MF_STRING, 4, L"Reload wallpapers");
+    AppendMenu(hMenu, MF_STRING, 8, L"Open mods folder");
 
-    // if (!g_allParams.empty())
-    // {
-    //     HMENU hSelectorMenu = CreatePopupMenu();
-    //     for (size_t i = 0; i < g_allParams.size(); ++i)
-    //     {
-    //         AppendMenuW(
-    //             hSelectorMenu,
-    //             MF_STRING,
-    //             10 + (UINT)i,
-    //             g_allParams[i].name.c_str());
-    //     }
-    //     AppendMenu(hMenu, MF_POPUP, (UINT_PTR)hSelectorMenu, L"Set wallpaper");
-    // }
-    // AppendMenu(hMenu, MF_STRING, 4, L"Refresh");
-    // AppendMenu(hMenu, MF_SEPARATOR, 0, nullptr);
+    HMENU hPrefsMenu = CreatePopupMenu();
+    bool runOnStartup = GetPref(Pref::RunOnStartup);
+    bool disableMouse = GetPref(Pref::DisableMouseInput);
+    bool allowNotifs = GetPref(Pref::AllowNotifs);
+    AppendMenu(hPrefsMenu, MF_STRING | (runOnStartup ? MF_CHECKED : MF_UNCHECKED), 101, L"Run on startup");
+    AppendMenu(hPrefsMenu, MF_STRING | (disableMouse ? MF_CHECKED : MF_UNCHECKED), 102, L"Disable mouse input");
+    AppendMenu(hPrefsMenu, MF_STRING | (allowNotifs ? MF_CHECKED : MF_UNCHECKED), 103, L"Allow notifications");
+    AppendMenu(hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hPrefsMenu), L"Preferences");
+
     AppendMenu(hMenu, MF_SEPARATOR, 0, nullptr);
+    AppendMenu(hMenu, MF_STRING, 9, L"Check for updates");
     AppendMenu(hMenu, MF_STRING, 5, L"Go to docs");
     AppendMenu(hMenu, MF_STRING, 7, L"Go to GitHub");
     AppendMenu(hMenu, MF_SEPARATOR, 0, nullptr);
@@ -85,12 +84,10 @@ void ShowTrayMenu()
         SetWallpaperVisibility(!visible);
         DispatchVisibility();
     }
-    // else if (cmd == 4)
-    // {
-    //     RecreateWallpapers();
-    //     std::wstring message = IterateWallpapersAsJsonString();
-    //     DispatchJson(message);
-    // }
+    else if (cmd == 4)
+    {
+        ReloadAllWindows();
+    }
     else if (cmd == 5)
     {
         ShellExecute(NULL, L"open", L"https://underpig1.github.io/octos/guides/", NULL, NULL, SW_SHOWNORMAL);
@@ -100,6 +97,31 @@ void ShowTrayMenu()
     else if (cmd == 7)
     {
         ShellExecute(NULL, L"open", L"https://github.com/underpig1/octos", NULL, NULL, SW_SHOWNORMAL);
+    }
+    else if (cmd == 8)
+    {
+        std::wstring p = GetWallpapersDir();
+        if (!p.empty())
+            ShellExecuteW(NULL, L"open", p.c_str(), NULL, NULL, SW_SHOWDEFAULT);
+    }
+    else if (cmd == 9)
+    {
+        ShellExecute(NULL, L"open", L"https://github.com/thesatyamjain/octos/releases/latest", NULL, NULL, SW_SHOWNORMAL);
+    }
+    else if (cmd == 101 || cmd == 102 || cmd == 103)
+    {
+        json prefs = LoadPrefs();
+        if (!prefs.contains("appOptions") || !prefs["appOptions"].is_object())
+            prefs["appOptions"] = json::object();
+        if (cmd == 101)
+            prefs["appOptions"]["runOnStartup"] = !runOnStartup;
+        else if (cmd == 102)
+            prefs["appOptions"]["disableMouseInput"] = !disableMouse;
+        else if (cmd == 103)
+            prefs["appOptions"]["allowNotifs"] = !allowNotifs;
+        DumpPrefs(prefs);
+        if (g_appHwndAttached)
+            DispatchJson(LoadPrefsAsJsonString());
     }
     else if (cmd >= 10 && cmd < 10 + (int)g_allParams.size())
     {

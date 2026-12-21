@@ -28,7 +28,7 @@ std::bitset<static_cast<size_t>(Pref::Count)> g_prefs = []
     defaults.set(static_cast<size_t>(Pref::DisableMouseInput), false);
     defaults.set(static_cast<size_t>(Pref::RunOnStartup), true);
     defaults.set(static_cast<size_t>(Pref::EnableGPU), true);
-    defaults.set(static_cast<size_t>(Pref::EnableSandboxing), false);
+    defaults.set(static_cast<size_t>(Pref::EnableSandboxing), true);
     defaults.set(static_cast<size_t>(Pref::AllowNotifs), true);
     return defaults;
 }();
@@ -92,12 +92,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         if (hwnd == app_hwnd && wParam == TRUE)
         {
-            wprintf(L"WE ARE RUNNING\n");
             NCCALCSIZE_PARAMS *pParams = (NCCALCSIZE_PARAMS *)lParam;
-            const int border = 8;
-            pParams->rgrc[0].left += border;
-            pParams->rgrc[0].right -= border;
-            pParams->rgrc[0].bottom -= border;
+            if (IsZoomed(hwnd))
+            {
+                HMONITOR hMon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                MONITORINFO mi = {sizeof(mi)};
+                if (GetMonitorInfo(hMon, &mi))
+                    pParams->rgrc[0] = mi.rcWork;
+            }
+            else
+            {
+                const int border = GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
+                pParams->rgrc[0].left += border;
+                pParams->rgrc[0].right -= border;
+                pParams->rgrc[0].bottom -= border;
+            }
             return 0;
         }
         break;
@@ -153,9 +162,22 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         HandleOnCreate(hwnd, lParam);
         return TRUE;
     case WM_SIZE:
-        wprintf(L"[WinMain] Resized\n");
-        if (wParam == SIZE_RESTORED)
-            OnMainWindowRestore();
+        if (hwnd == app_hwnd)
+        {
+            if (wParam == SIZE_MINIMIZED)
+            {
+                WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+                if (data && data->controller)
+                    data->controller->put_IsVisible(FALSE);
+            }
+            else if (wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED)
+            {
+                OnMainWindowRestore();
+                DispatchJson(wParam == SIZE_MAXIMIZED
+                                 ? L"{\"type\":\"window-state\",\"maximized\":true}"
+                                 : L"{\"type\":\"window-state\",\"maximized\":false}");
+            }
+        }
         HandleResize(hwnd, lParam);
         return 0;
     case WM_ACTIVATE:
@@ -217,8 +239,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
     case WM_TRAYICON:
-        wprintf(L"[WinMain] Tray created\n");
-        if (lParam == WM_LBUTTONUP || lParam == WM_RBUTTONUP)
+        if (lParam == WM_LBUTTONUP || lParam == WM_LBUTTONDBLCLK)
+            RestoreMainWindow();
+        else if (lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU)
             ShowTrayMenu();
         return 0;
     case WM_CLOSEAPP:
@@ -310,13 +333,32 @@ bool HandleInstances(LPWSTR lpCmdLine)
 
 const wchar_t *runKeyPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
+bool HasStartupArg()
+{
+    int argc = 0;
+    LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv)
+        return false;
+    bool found = false;
+    for (int i = 1; i < argc; ++i)
+    {
+        if (wcscmp(argv[i], L"--startup") == 0)
+        {
+            found = true;
+            break;
+        }
+    }
+    LocalFree(argv);
+    return found;
+}
+
 bool AddToStartup()
 {
     wchar_t path[MAX_PATH] = {0};
     DWORD length = GetModuleFileNameW(NULL, path, MAX_PATH);
     if (length == 0) return false;
     std::wstring startupPath(path, length);
-    startupPath = L"\"" + startupPath + L"\"";
+    startupPath = L"\"" + startupPath + L"\" --startup";
 
     if (startupPath.empty()) return false;
     HKEY hKey;
@@ -344,6 +386,7 @@ bool RemoveFromStartup()
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR lpCmdLine, int nCmdShow)
 {
+    bool startHidden = HasStartupArg();
     if (HandleInstances(lpCmdLine))
         return 0;
 
@@ -367,8 +410,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR lpCmdLine, int nCmdSh
             LoadAndHandleAppPrefs();
             InitializeWebViewEnvironment();
             InitializeTrayIcon();
-            CreateMainWindow();
+            CreateMainWindow(!startHidden);
             InitializeWallpaperWindows();
+            RestoreSavedWallpapers();
             InstallEventHooks();
             wprintf(L"[WinMain] Initialized\n");
         }

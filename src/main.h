@@ -16,6 +16,9 @@
 
 #define CLASS_NAME L"OctosWorker"
 #define GLOBAL_MUTEX_NAME L"Global\\OctosMutex"
+#ifndef OCTOS_VERSION
+#define OCTOS_VERSION "1.0.5"
+#endif
 
 bool AddToStartup();
 bool RemoveFromStartup();
