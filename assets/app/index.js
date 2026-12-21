@@ -1,3 +1,4 @@
+document.documentElement.classList.add('js');
 // GLOBALS
 var focusedIds = { explore: null, modules: null };
 var isVisible = true;
@@ -109,6 +110,20 @@ window.chrome.webview.addEventListener('message', (e) => {
     else if (msg.type == 'monitor-ids') {
         handleRecieveMonitorIds(msg);
     }
+    else if (msg.type == 'app-version') {
+        window.octosVersion = msg.version;
+        const logo = document.getElementById('footer-logo');
+        if (logo && msg.version)
+            logo.title = `Octos v${msg.version} — About & updates`;
+        checkForOtaUpdate(msg.version);
+    }
+    else if (msg.type == 'window-state') {
+        const btn = document.getElementById('win-maximize');
+        if (btn) {
+            btn.classList.toggle('maximized', !!msg.maximized);
+            btn.setAttribute('aria-label', msg.maximized ? 'Restore window' : 'Maximize window');
+        }
+    }
     else if (msg.type == 'downloaded-wallpaper')
         onWallpaperDownloaded(msg.id);
     else if (msg.type == 'installed-wallpaper')
@@ -137,7 +152,7 @@ window.chrome.webview.addEventListener('message', (e) => {
 function handleRecieveModData(msg) {
     if (!msg.data) return;
     const modData = msg.data
-        .filter(x => x.hasOwnProperty('folderPath')).sort((a, b) => a.name - b.name)
+        .filter(x => x.hasOwnProperty('folderPath')).sort((a, b) => (a.name || '').localeCompare(b.name || ''))
         .reduce((acc, curr) => {
             acc[curr.folderPath] = curr;
             return acc;
@@ -1027,7 +1042,7 @@ function updateCardOptions(force = false) {
                                         window.chrome.webview.postMessage({
                                             type: 'exec',
                                             'monitor-id': monitorId,
-                                            data: `{ const f = ${options[inputId].onchangeload}; f("${value}"); };`
+                                            data: `{ const f = ${options[inputId].onchangeload}; f(${JSON.stringify(value)}); };`
                                         });
                                     }
                                 }
@@ -1062,18 +1077,28 @@ function sendWallpaperAllOptions(monitorId) {
             window.chrome.webview.postMessage({
                 type: 'exec',
                 'monitor-id': monitorId,
-                data: `{ const f = ${options[inputId].onload}; f("${value}"); };`
+                data: `{ const f = ${options[inputId].onload}; f(${JSON.stringify(value)}); };`
             });
         }
         if (options[inputId].hasOwnProperty('onchangeload')) {
             window.chrome.webview.postMessage({
                 type: 'exec',
                 'monitor-id': monitorId,
-                data: `{ const f = ${options[inputId].onchangeload}; f("${value}"); };`
+                data: `{ const f = ${options[inputId].onchangeload}; f(${JSON.stringify(value)}); };`
             });
         }
     }
 }
+
+// KEYBOARD ACTIVATION FOR CUSTOM ROLE=BUTTON CONTROLS
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target;
+    if (el && el.getAttribute && el.getAttribute('role') === 'button') {
+        e.preventDefault();
+        el.click();
+    }
+});
 
 // MODAL
 function handleModalClickOut(e) {
@@ -1111,7 +1136,7 @@ function modalPreview() {
 // USER PREFERENCES
 var userPrefs = {}
 const appOptionsDefaults = {
-    "disableMouseInput": false, "memorySaver": true, "runOnStartup": true, "enableGPU": true, "enableSandboxing": false, "sendNotifs": true
+    "disableMouseInput": false, "memorySaver": true, "runOnStartup": true, "enableGPU": true, "enableSandboxing": true, "allowNotifs": true
 }
 
 function dumpUserPrefs() {
@@ -1119,11 +1144,11 @@ function dumpUserPrefs() {
         var filteredPrefs = {
             ...userPrefs,
             modOptions: Object.fromEntries(
-                Object.entries(userPrefs.modOptions)
+                Object.entries(userPrefs.modOptions || {})
                     .filter(([key]) => key !== previewModData.folderPath)
             ),
             modData: Object.fromEntries(
-                Object.entries(userPrefs.modData)
+                Object.entries(userPrefs.modData || {})
                     .filter(([key]) => key !== previewModData.folderPath)
             )
         };
@@ -1151,7 +1176,7 @@ function restoreAppOptions() {
                         el.value = userPrefs.appOptions[id]
                     }
                 }
-                if (!restartRequired && changed && el.hasAttribute('requires-restart')) restartRequired = true;
+                if (!restartRequired && changed && el && el.hasAttribute('requires-restart')) restartRequired = true;
             }
             dumpUserPrefs();
             if (restartRequired) promptRestart();
@@ -1183,7 +1208,7 @@ function handleRecieveUserPrefs(msg) {
         modData: {},
         modOptions: {},
         selected: {},
-        appOptions: appOptionsDefaults
+        appOptions: { ...appOptionsDefaults }
     }, msg.data ?? {});
     console.log('recieved prefs', userPrefs);
 
@@ -1266,6 +1291,7 @@ function populateExplore() {
             const exploreScrollbox = document.getElementById("explore-scrollbox");
             exploreScrollbox.innerHTML = "";
             (async () => {
+                data.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
                 for (var i = 0, p = Promise.resolve(); i < data.length; i++) {
                     const modData = data[i];
                     const name = modData.name;
@@ -1674,3 +1700,67 @@ function handleOnPreview(config) {
 }
 
 window.addEventListener('contextmenu', e => e.preventDefault());
+
+function showAboutModal() {
+    const ver = window.octosVersion ? `v${window.octosVersion}` : '';
+    modalDialog(
+        `Octos ${ver}`.trim(),
+        'HTML dynamic desktop engine for Windows. Click OK to check for updates.'
+    );
+    modalListener = (ok) => {
+        if (ok && window.octosVersion)
+            checkForOtaUpdate(window.octosVersion);
+    };
+}
+
+// OTA AUTO-UPDATE CHECK
+const OTA_REPO = 'thesatyamjain/octos';
+
+function compareSemver(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+        if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+        if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+}
+
+async function checkForOtaUpdate(currentVersion) {
+    try {
+        const res = await fetch(`https://api.github.com/repos/${OTA_REPO}/releases/latest`, {
+            headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (!res.ok) return;
+        const release = await res.json();
+        const latestTag = release.tag_name || '';
+        if (compareSemver(latestTag, currentVersion) <= 0) return;
+
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const installer = assets.find(a => /^OctosSetup-v.+\.exe$/i.test(a.name))
+            || assets.find(a => /^OctosSetup\.exe$/i.test(a.name));
+        if (!installer || !installer.browser_download_url || !installer.digest) return;
+
+        const sha256 = String(installer.digest).replace(/^sha256:/i, '').trim();
+        if (!/^[a-f0-9]{64}$/i.test(sha256)) return;
+
+        modalDialog(
+            `Update available (${latestTag})`,
+            `A new version of Octos is available (you have v${currentVersion}). Download, verify, and install it now?`
+        );
+        modalListener = (ok) => {
+            if (!ok) return;
+            window.chrome.webview.postMessage({
+                type: 'install-update',
+                url: installer.browser_download_url,
+                sha256
+            });
+        };
+    } catch (_) {
+        // Silent failure when offline
+    }
+}
+
+if (window.chrome?.webview?.postMessage) {
+    window.chrome.webview.postMessage({ type: 'request-version' });
+}
