@@ -10,19 +10,24 @@ on:
       - ".github/workflows/*"
 permissions:
   contents: write
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     name: Deploy docs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Setup Node
-        uses: actions/setup-node@v3.9.1
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Setup npm
-        run: npm install
+        run: npm ci
       - name: Build API docs
         run: npm run build-docs
       - name: Configure Git Credentials

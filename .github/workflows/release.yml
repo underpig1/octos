@@ -22,7 +22,7 @@ jobs:
         if: github.ref_type == 'tag'
         run: echo "VERSION=$($env:GITHUB_REF -replace 'refs/tags/v','')" >> $env:GITHUB_ENV
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20.x'
@@ -34,20 +34,43 @@ jobs:
         continue-on-error: true
       - name: Build API
         run: npm run build-api
-      - run: npm publish --provenance --access public
+      - name: Publish to npm
+        if: github.ref_type == 'tag'
+        run: npm publish --provenance --access public
         continue-on-error: true
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Setup MSVC env
         uses: ilammy/msvc-dev-cmd@v1
+      - name: Inject app version
+        run: |
+          (Get-Content src/main.h) -replace '#define OCTOS_VERSION "[^"]+"', "#define OCTOS_VERSION `"$($env:VERSION)`"" | Set-Content src/main.h
       - name: Integrate vcpkg
         run: vcpkg integrate install
       - name: Build InnoSetup
         run: msbuild Octos.vcxproj /t:InnoSetup /p:AppVersion=$env:VERSION.0
       - name: Build MSIX bundle
         run: msbuild Octos.vcxproj /t:BundleAppx /p:AppVersion=$env:VERSION.0
+
+      - name: Version release filenames
+        run: |
+          Move-Item -Force "build/OctosSetup.exe" "build/OctosSetup-v$($env:VERSION).exe"
+          Move-Item -Force "build/OctosSetup.msixbundle" "build/OctosSetup-v$($env:VERSION).msixbundle"
+          Compress-Archive -Path "build/x64/Release/*" -DestinationPath "build/Octos-v$($env:VERSION)-win64.zip" -Force
         
+      - name: Upload build artifacts (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: octos-build-${{ github.sha }}
+          path: |
+            octos.min.js
+            build/OctosSetup-v${{ env.VERSION }}.exe
+            build/OctosSetup-v${{ env.VERSION }}.msixbundle
+            build/Octos-v${{ env.VERSION }}-win64.zip
+          retention-days: 7
+
       - name: Release
         uses: softprops/action-gh-release@v2
         if: github.ref_type == 'tag'
@@ -56,8 +79,10 @@ jobs:
         with:
           files: |
             octos.min.js
-            build/OctosSetup.exe
-            build/OctosSetup.msixbundle
+            build/OctosSetup-v${{ env.VERSION }}.exe
+            build/OctosSetup-v${{ env.VERSION }}.msixbundle
+            build/Octos-v${{ env.VERSION }}-win64.zip
             LICENSE
-          body_path: ./.github/CHANGELOG.md
+          body_path: ./CHANGELOG.md
+          generate_release_notes: true
           token: ${{ secrets.GITHUB_TOKEN }}
