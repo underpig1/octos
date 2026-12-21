@@ -85,7 +85,7 @@ class UserOptions extends Interface {
      * @param {Function} callback
      */
     off(eventName, callback) {
-        this._off(eventName, callback);
+        super._off(eventName, callback);
     }
 
     /**

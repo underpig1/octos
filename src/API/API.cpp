@@ -94,10 +94,10 @@ void SendEventToHwnd(HWND hwnd, json msg, json data, bool mainThread)
 void HandleRequest(json msg, HWND hwnd)
 {
     if (msg.contains("requestId") && msg.contains("requestType") &&
-        msg["requestId"].is_string() && msg["requestId"].is_string())
+        msg["requestId"].is_string() && msg["requestType"].is_string())
     {
         std::string type = msg["requestType"];
-        if (type == "options" || false) // handled by app_hwnd
+        if (type == "options") // handled by app_hwnd
         {
             PropogateToAppHwnd(hwnd, msg);
         }
@@ -108,10 +108,13 @@ void HandleRequest(json msg, HWND hwnd)
                 auto webview = GetWebViewInstance(hwnd);
                 if (webview)
                 {
-                    LPWSTR uri;
-                    webview->get_Source(&uri);
-                    std::string uriStr = to_string(uri);
-                    RespondToHwnd(hwnd, msg, uriStr);
+                    LPWSTR uri = nullptr;
+                    if (SUCCEEDED(webview->get_Source(&uri)) && uri)
+                    {
+                        std::string uriStr = to_string(uri);
+                        CoTaskMemFree(uri);
+                        RespondToHwnd(hwnd, msg, uriStr);
+                    }
                 }
             }
             else if (type == "media-props")

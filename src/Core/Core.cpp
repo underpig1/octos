@@ -53,6 +53,8 @@ BOOL CALLBACK WorkerWProc(HWND hwnd, LPARAM lParam)
 void AttachWindow(HWND hwnd)
 {
     HWND progman = FindWindow(L"Progman", NULL);
+    if (!progman)
+        return;
     HWND workerw = NULL;
     SendMessageTimeout(progman, 0x052C, NULL, NULL, SMTO_NORMAL, 1000, NULL);
     EnumWindows(&WorkerWProc, reinterpret_cast<LPARAM>(&workerw));
@@ -123,7 +125,7 @@ void RecreateWallpapers()
     for (auto &mw : ms)
     {
         if (IsWindow(mw.hwnd))
-            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(&mw));
+            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw.monitor));
     }
 }
 
@@ -190,16 +192,17 @@ void WaitForWallpaperWindowsAndCallback(std::function<void()> callback)
         callback();
 }
 
-HWND CreateMainWindow()
+HWND CreateMainWindow(bool show)
 {
     WebViewData *data = new WebViewData();
     const int clientWidth = 850;
     const int clientHeight = 500;
-    HWND hwnd = CreateWindowExW(0, CLASS_NAME, L"Octos", WS_THICKFRAME | WS_BORDER, CW_USEDEFAULT, CW_USEDEFAULT, clientWidth, clientHeight, nullptr, nullptr, g_hInstance, reinterpret_cast<LPVOID>(data));
+    const DWORD style = WS_THICKFRAME | WS_BORDER | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+    HWND hwnd = CreateWindowExW(0, CLASS_NAME, L"Octos", style, CW_USEDEFAULT, CW_USEDEFAULT, clientWidth, clientHeight, nullptr, nullptr, g_hInstance, reinterpret_cast<LPVOID>(data));
     UINT dpi = GetDpiForWindow(hwnd);
     float scale = dpi / 96.0f;
     RECT rect = {0, 0, static_cast<LONG>(clientWidth * scale), static_cast<LONG>(clientHeight * scale)};
-    AdjustWindowRectEx(&rect, WS_THICKFRAME | WS_BORDER, FALSE, 0);
+    AdjustWindowRectEx(&rect, style, FALSE, 0);
     int width = rect.right - rect.left;
     int height = rect.bottom - rect.top;
     SetWindowPos(hwnd, nullptr, 0, 0, width, height, SWP_NOZORDER | SWP_NOMOVE);
@@ -209,16 +212,28 @@ HWND CreateMainWindow()
     SetTimer(hwnd, 1, 100, NULL);
     std::lock_guard<std::mutex> lock(app_hwnd_mutex);
     app_hwnd = hwnd;
-    ShowWindow(hwnd, SW_SHOW);
-    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-                 SWP_NOZORDER | SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+    if (show)
+    {
+        ShowWindow(hwnd, SW_SHOW);
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                     SWP_NOZORDER | SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+    }
     app_hwnd_cv.notify_all();
     return hwnd;
 }
 
 void RecreateWindow(LPARAM lParam)
 {
-    MonitorWindow *pmw = reinterpret_cast<MonitorWindow *>(lParam);
+    HMONITOR targetMon = reinterpret_cast<HMONITOR>(lParam);
+    MonitorWindow *pmw = nullptr;
+    for (auto &mw : ms)
+    {
+        if (mw.monitor == targetMon)
+        {
+            pmw = &mw;
+            break;
+        }
+    }
     if (pmw)
     {
         if (pmw->hwnd && IsWindow(pmw->hwnd))
@@ -242,7 +257,10 @@ void RecreateWindow(LPARAM lParam)
 void SetWallpaperVisibility(bool visible)
 {
     for (auto &mw : ms)
-        ShowWindow(mw.hwnd, visible ? SW_SHOW : SW_HIDE);
+    {
+        if (!visible || !mw.htmlPath.empty())
+            ShowWindow(mw.hwnd, visible ? SW_SHOW : SW_HIDE);
+    }
 }
 
 std::wstring GetDeviceStringFromSzDevice(const std::wstring &szDevice)
@@ -272,16 +290,21 @@ std::vector<std::wstring> GetMonitorIds()
 
 std::vector<std::wstring> GetSiblingMonitorIds(HWND hwnd)
 {
-    MonitorWindow thisMw;
+    std::vector<std::wstring> siblingIds;
+    MonitorWindow *thisMw = nullptr;
     for (auto &mw : ms)
     {
         if (mw.hwnd == hwnd)
-            thisMw = mw;
+        {
+            thisMw = &mw;
+            break;
+        }
     }
-    std::vector<std::wstring> siblingIds;
+    if (!thisMw || thisMw->htmlPath.empty())
+        return siblingIds;
     for (auto &mw : ms)
     {
-        if (mw.htmlPath == thisMw.htmlPath && mw.hwnd != hwnd)
+        if (mw.htmlPath == thisMw->htmlPath && mw.hwnd != hwnd)
         {
             MONITORINFOEXW mi = {};
             mi.cbSize = sizeof(mi);
@@ -331,8 +354,30 @@ void NavigateWallpaperByMonitorId(std::wstring monitorId, std::wstring url)
     if (mw && mw->hwnd && mw->htmlPath != url)
     {
         mw->htmlPath = url;
-        PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw));
+        PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw->monitor));
         // NavigateWindow(mw->hwnd, url);
+    }
+}
+
+void RestoreSavedWallpapers()
+{
+    json prefs = LoadPrefs();
+    if (!prefs.contains("selected") || !prefs["selected"].is_object())
+        return;
+    std::vector<ConfigParams> allParams = IterateWallpapersDir();
+    for (auto &[monitorId, folderVal] : prefs["selected"].items())
+    {
+        if (!folderVal.is_string())
+            continue;
+        std::wstring targetFolder = to_wstring(folderVal.get<std::string>());
+        for (const auto &p : allParams)
+        {
+            if (p.folderPath == targetFolder && !p.entryPath.empty())
+            {
+                NavigateWallpaperByMonitorId(to_wstring(monitorId), p.entryPath);
+                break;
+            }
+        }
     }
 }
 
@@ -343,7 +388,7 @@ void NavigateAllWallpapers(std::wstring url)
         if (mw.hwnd && mw.htmlPath != url)
         {
             mw.htmlPath = url;
-            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(&mw));
+            PostMessage(app_hwnd, WM_USER + 1, 0, reinterpret_cast<LPARAM>(mw.monitor));
         }
     }
 }
@@ -361,9 +406,18 @@ void ReattachMainWindow()
     WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
     if (!data || !data->controller)
     {
-        data = new WebViewData();
-        SetWindowLongPtr(app_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(data));
+        if (!data)
+        {
+            data = new WebViewData();
+            SetWindowLongPtr(app_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(data));
+        }
+        bool wasVisible = IsWindowVisible(app_hwnd) != FALSE;
         ShowWindow(app_hwnd, SW_SHOW);
+        if (wasVisible && !g_appHwndAttached)
+        {
+            AttachWebViewController(app_hwnd, L"app/index.html");
+            g_appHwndAttached = true;
+        }
     }
 }
 
@@ -373,10 +427,9 @@ void RestoreMainWindow()
     {
         WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
         if (data && data->controller)
-        {
             data->controller->put_IsVisible(TRUE);
-            ShowWindow(app_hwnd, SW_RESTORE);
-        }
+        ShowWindow(app_hwnd, SW_RESTORE);
+        SetForegroundWindow(app_hwnd);
     }
     else
     {
@@ -389,20 +442,12 @@ void RestoreMainWindow()
 
 void MinimizeMainWindow()
 {
-    WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
-    if (data && data->controller)
-    {
-        data->controller->put_IsVisible(FALSE);
-        ShowWindow(app_hwnd, SW_MINIMIZE);
-    }
+    ShowWindow(app_hwnd, SW_MINIMIZE);
 }
 
 void OnMainWindowRestore()
 {
     WebViewData *data = reinterpret_cast<WebViewData *>(GetWindowLongPtr(app_hwnd, GWLP_USERDATA));
     if (data && data->controller)
-    {
         data->controller->put_IsVisible(TRUE);
-        ShowWindow(app_hwnd, SW_RESTORE);
-    }
 }
